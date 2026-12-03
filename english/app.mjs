@@ -1,8 +1,9 @@
 import {textbookClips} from './textbook-audio.mjs';
 import {memoryGroups} from './memory.mjs';
 import {examples} from './examples.mjs';
-import {splitPhonics} from './phonics.mjs';
+import {worksheetParts,worksheetIPA} from './worksheet.mjs?v=print-ipa-20261109';
 import {entries, units} from './vocabulary.mjs';
+import {printTableLayout} from './print-layout.mjs';
 import {startRound, revealAnswer, markAnswer, moveQuestion, parseProgress, applyResults, chooseVoice, voicesForAccent, parseVoiceSettings} from './core.mjs';
 
 const icons = {
@@ -22,8 +23,8 @@ const icons = {
 const icon = (name, size=18, filled=false) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled?'currentColor':'none'}" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const esc = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const phonicsLabels = {vowel:'元音字母',group:'字母组合，结合整词听发音',silent:'本词中不单独发音'};
-function coloredWord(text) {
-  return splitPhonics(text).map(part=>part.kind==='plain'?esc(part.text):`<span class="ph-${part.kind}" title="${phonicsLabels[part.kind]}">${esc(part.text)}</span>`).join('');
+function coloredWord(text,fillBlanks=false) {
+  return worksheetParts(text,fillBlanks).map(part=>part.kind==='plain'?esc(part.text):`<span class="ph-${part.kind}" title="${phonicsLabels[part.kind]}">${esc(part.text)}</span>`).join('');
 }
 function phonicsLegend() {
   return `<div class="phonics-legend" aria-label="自然拼读着色说明"><strong>拼读着色<button class="phonics-toggle" data-action="toggle-phonics" aria-pressed="${phonicsEnabled}">${phonicsEnabled?'取消着色':'显示着色'}</button></strong><span><i class="ph-key ph-key-vowel" aria-hidden="true"></i>元音</span><span><i class="ph-key ph-key-group" aria-hidden="true"></i>字母组合</span><span><i class="ph-key ph-key-silent" aria-hidden="true"></i>不单独发音</span><small>看组合，听整词，再动笔。</small></div>`;
@@ -350,13 +351,250 @@ function studyView() {
   const reviewCount = all.filter(e=>progress.again.includes(e.id)).length;
   return `<section class="hero" aria-labelledby="welcome-title"${readingSettingsExpanded?'':' hidden'}><div class="hero-copy"><div class="hero-kicker">三年级上册 · 纸笔记忆小练习</div><h1 id="welcome-title">听一听，<br class="mobile-break">写一写。</h1><p>点击单词，跟着读一遍。<br>再拿起笔，把记住的写下来。</p></div>${notebookArt}</section>
   <section aria-labelledby="unit-title"><div class="section-top"><div class="section-heading"><h2 id="unit-title">${unit.id?`Unit ${unit.id}`:'专有名词'}</h2><span class="count-tag">${all.length} 条词汇</span></div>${modeSwitch()}</div>
-  <div class="toolbar"><div class="filter-buttons"><button class="filter-button" data-action="all" aria-pressed="${filter==='all'}">全部词汇</button><button class="filter-button" data-action="again" aria-pressed="${filter==='again'}">${icon('star',14)}再练词<span class="filter-count">${reviewCount}</span></button></div><div class="toolbar-right"><button class="hide-button" data-action="conceal" aria-pressed="${concealed}">${icon(concealed?'eye':'hide',15)}${concealed?'显示英文':'遮住英文'}</button><span class="voice-status"><span class="voice-dot${audioSource==='system'&&!synth?' unavailable':''}"></span><span data-voice-status>${voiceLabel()}</span></span>${shown.length?`<div class="auto-reading-controls" aria-label="单词自动朗读"><button class="secondary-button" data-action="auto-read" aria-pressed="false">自动朗读</button><button class="secondary-button" data-action="stop-reading" hidden>结束朗读</button></div>`:''}</div></div>
+  <div class="toolbar"><div class="filter-buttons"><button class="filter-button" data-action="all" aria-pressed="${filter==='all'}">全部词汇</button><button class="filter-button" data-action="again" aria-pressed="${filter==='again'}">${icon('star',14)}再练词<span class="filter-count">${reviewCount}</span></button><button class="filter-button print-entry-button" data-action="open-print">打印词表</button></div><div class="toolbar-right"><button class="hide-button" data-action="conceal" aria-pressed="${concealed}">${icon(concealed?'eye':'hide',15)}${concealed?'显示英文':'遮住英文'}</button><span class="voice-status"><span class="voice-dot${audioSource==='system'&&!synth?' unavailable':''}"></span><span data-voice-status>${voiceLabel()}</span></span>${shown.length?`<div class="auto-reading-controls" aria-label="单词自动朗读"><button class="secondary-button" data-action="auto-read" aria-pressed="false">自动朗读</button><button class="secondary-button" data-action="stop-reading" hidden>结束朗读</button></div>`:''}</div></div>
   ${shown.length?'<p id="auto-reading-status" class="sr-only" role="status">按当前列表顺序逐条朗读，读完自动结束。</p>':''}
   ${phonicsLegend()}
   ${shown.length?`<div class="word-grid">${shown.map(entry=>wordCard(entry,all.indexOf(entry)+1)).join('')}</div>`:`<div class="empty-state">${icon('star',36)}<h3>这一单元还没有再练词</h3><p>遇到不熟的单词，点一下卡片右上角的星星，<br>下次就能在这里集中练习。</p><button class="secondary-button" data-action="all">回到全部词汇</button></div>`}
   <p class="study-tip">${icon('info',14)}<span>点击英文或小喇叭听发音；点星星收进再练词。短语、句子也可以跟读。</span></p>
   ${shown.length?`<div class="start-strip"><div class="strip-text"><strong>准备好了吗？试着默写一小组。</strong><p>每轮最多 5 条，听读 → 纸上写 → 展开核对。</p></div><button class="primary-button" data-action="practice">${icon('pencil',16)}开始纸笔听写${icon('arrow',16)}</button></div>`:''}</section>`;
 }
+const printDialog=document.querySelector('#print-dialog');
+const printSheet=document.querySelector('#print-sheet');
+const printDictation=document.querySelector('#print-dictation');
+const printCustom=document.querySelector('#print-custom');
+const printSettings=document.querySelector('#print-custom-settings');
+const printPageSettings=document.querySelector('#print-page-settings');
+const printEnglishFont=document.querySelector('#worksheet-english-font');
+const printFontSize=document.querySelector('#worksheet-font-size');
+const printPreview=document.querySelector('#print-preview');
+const printPreviewButton=printDialog.querySelector('[data-print-action="preview"]');
+let previewIndex=0;
+const DICTATION_PAGE_SIZE=50;
+const printFill=document.querySelector('#print-fill');
+const printIpaFill=document.querySelector('#print-ipa-fill');
+let printUnits=new Set(), printIds=new Set();
+function resetPrintSelection() {
+  printUnits=new Set([unitId]);
+  printIds=new Set(currentEntries().map(entry=>entry.id));
+}
+function selectedPrintEntries() {
+  return entries.filter(entry=>printUnits.has(entry.unit)&&printIds.has(entry.id));
+}
+function optionalPrintValue(input) {
+  if (input.validity.badInput) return NaN;
+  return input.value === '' ? null : input.valueAsNumber;
+}
+function updateWidthInputs() {
+  const columns=document.querySelector('#worksheet-columns').valueAsNumber;
+  if (!Number.isInteger(columns)||columns<1||columns>6) return;
+  const controls=document.querySelector('#worksheet-widths');
+  while (controls.children.length>columns) controls.lastElementChild.remove();
+  for (let index=controls.children.length;index<columns;index++) {
+    const label=document.createElement('label');
+    label.innerHTML=`第 ${index+1} 列宽（毫米）<input type="number" min="18" max="186" step="0.1" placeholder="自动分配">`;
+    controls.append(label);
+  }
+}
+function selectedPrintLayout(selected) {
+  const title=document.querySelector('#worksheet-title').value.trim();
+  if (printCustom.checked) return printTableLayout(selected,{
+    rows:document.querySelector('#worksheet-rows').valueAsNumber,
+    columns:document.querySelector('#worksheet-columns').valueAsNumber,
+    rowHeight:optionalPrintValue(document.querySelector('#worksheet-height')),
+    widths:[...document.querySelectorAll('#worksheet-widths input')].map(optionalPrintValue),
+    style:document.querySelector('#worksheet-style').value,
+    content:document.querySelector('#worksheet-content').value,
+    ipa:document.querySelector('#worksheet-ipa').checked,
+    numbered:document.querySelector('#worksheet-numbered').checked,
+    alignment:document.querySelector('#worksheet-alignment').value,
+    fontSize:printFontSize.valueAsNumber,
+    title,
+  });
+  if (!selected.length) return {pages:[]};
+  const pages=[];
+  for (let offset=0;offset<selected.length;offset+=DICTATION_PAGE_SIZE) {
+    pages.push(selected.slice(offset,offset+DICTATION_PAGE_SIZE));
+  }
+  return {pages,title,borders:document.querySelector('#worksheet-dictation-border').checked};
+}
+function worksheetCellEdges(index,columns) {
+  return `${index%columns===0?' worksheet-first-column':''}${index<columns?' worksheet-first-row':''}`;
+}
+function worksheetPage(layout,page,pageIndex) {
+  const title=layout.title?`<h2 class="worksheet-page-title">${esc(layout.title)}</h2>`:'';
+  const number=layout.pages.length>1?`<footer class="worksheet-page-number">第 ${pageIndex+1} 页／共 ${layout.pages.length} 页</footer>`:'';
+  const titleClass=title?' worksheet-titled':'';
+  if (printDictation.checked) {
+    const rows=Math.ceil(page.length/2);
+    const start=pageIndex*DICTATION_PAGE_SIZE;
+    const cells=Array.from({length:rows},(_,row)=>[row,row+rows].flatMap((index,group)=>{
+      const entry=page[index];
+      const prompt=`<div class="worksheet-cell${worksheetCellEdges(row*4+group*2,4)}">${entry?
+        `<p class="print-dictation-prompt">${start+index+1}. ${esc(entry.meaning)}</p>`:''}</div>`;
+      const answer=`<div class="worksheet-cell${worksheetCellEdges(row*4+group*2+1,4)}" aria-hidden="true"></div>`;
+      return [prompt,answer];
+    }));
+    return `<section class="print-dictation-page${titleClass}${layout.borders?' worksheet-table':''}" style="--rows:${rows}">
+      ${title}${cells.flat().join('')}${number}
+    </section>`;
+  }
+  const widths=layout.widths.map(width=>`calc(${width} * var(--print-mm))`).join(' ');
+  const guides=layout.style==='four-lines'?'<i></i>'.repeat(4):layout.style==='ruled'?'<i></i>':'';
+  const fillGrid=layout.style==='table'||layout.style==='four-lines';
+  const cells=fillGrid?Array.from({length:layout.rows*layout.columns},(_,index)=>page[index]):page;
+  const firstEntry=pageIndex*layout.rows*layout.columns+1;
+  const alignmentClass=layout.style==='table'?` worksheet-align-${layout.alignment}`:'';
+  return `<section class="print-custom-page worksheet-${layout.style}${titleClass}${alignmentClass}" style="--widths:${widths};--rows:${layout.rows};--row-height:${layout.rowHeight};--worksheet-font-size:${layout.fontSize}">
+    ${title}${cells.map((entry,index)=>`<div class="worksheet-cell${worksheetCellEdges(index,layout.columns)}">
+      ${entry?`<div class="worksheet-prompt${layout.numbered?' worksheet-prompt-numbered':''}">
+        ${layout.numbered?`<span class="worksheet-entry-number">${firstEntry+index}.</span>`:''}
+        <div>
+          ${layout.content!=='english'?`<div>${esc(entry.meaning)}</div>`:''}
+          ${layout.content!=='chinese'?`<div class="worksheet-word" lang="en">${esc(entry.word)}</div>`:''}
+          ${layout.ipa?`<div class="worksheet-phonetic">/${esc(entry.ipa)}/</div>`:''}
+        </div>
+      </div>`:''}${guides?`<div class="worksheet-lines" aria-hidden="true">${guides}</div>`:''}
+    </div>`).join('')}${number}
+  </section>`;
+}
+function updatePrintPreview(layout) {
+  if (printPreview.hidden) return;
+  const pages=layout.pages??[];
+  previewIndex=Math.min(previewIndex,Math.max(0,pages.length-1));
+  document.querySelector('#print-preview-count').textContent=pages.length?`第 ${previewIndex+1} / ${pages.length} 页`:'暂无预览';
+  document.querySelector('[data-print-action="preview-prev"]').disabled=previewIndex===0;
+  document.querySelector('[data-print-action="preview-next"]').disabled=previewIndex+1>=pages.length;
+  document.querySelector('#print-preview-page').innerHTML=pages.length?worksheetPage(layout,pages[previewIndex],previewIndex):'';
+}
+function setPrintPreview(visible) {
+  printPreview.hidden=!visible;
+  printPreviewButton.setAttribute('aria-expanded',String(visible));
+  printPreviewButton.textContent=visible?'收起预览':'预览';
+  if (visible) {
+    updatePrintPreview(selectedPrintLayout(selectedPrintEntries()));
+    document.querySelector('#print-preview-title').focus();
+  } else document.querySelector('#print-preview-page').replaceChildren();
+}
+function worksheetFitError(layout) {
+  if (!printCustom.checked || !layout.pages?.length) return '';
+  printSheet.innerHTML=layout.pages.map((page,index)=>worksheetPage(layout,page,index)).join('');
+  printSheet.classList.add('is-measuring');
+  const overflow=[...printSheet.querySelectorAll('.worksheet-cell')].some(cell=>
+    cell.scrollHeight>cell.clientHeight+1);
+  printSheet.classList.remove('is-measuring');
+  return overflow?'部分词条一行放不下。可以增大行高或列宽，或减少每页行列数。':'';
+}
+function updatePrintCount() {
+  printDialog.dataset.printFont=printSheet.dataset.printFont=printEnglishFont.value;
+  const tableStyle=document.querySelector('#worksheet-style').value==='table';
+  document.querySelector('#worksheet-alignment-option').hidden=!tableStyle;
+  document.querySelector('#worksheet-font-size-option').hidden=!printCustom.checked||!tableStyle;
+  const selected=selectedPrintEntries();
+  const useLayout=printCustom.checked||printDictation.checked;
+  const layout=useLayout?selectedPrintLayout(selected):{};
+  const status=document.querySelector('#print-layout-error');
+  const error=layout.error||worksheetFitError(layout);
+  document.querySelector('#print-count').textContent=`已选 ${selected.length} 条词汇`;
+  document.querySelector('#print-submit').disabled=!selected.length||Boolean(error);
+  printPreviewButton.hidden=!useLayout;
+  printPreviewButton.disabled=printPreview.hidden&&(!selected.length||Boolean(layout.error));
+  document.querySelector('#print-color-tip').hidden=useLayout;
+  status.hidden=!error;
+  status.textContent=error;
+  if (!useLayout) setPrintPreview(false);
+  updatePrintPreview(layout);
+}
+function renderPrintChoices() {
+  const chineseOnly=printDictation.checked||(printCustom.checked&&document.querySelector('#worksheet-content').value==='chinese');
+  printEnglishFont.options[0].textContent=printCustom.checked?'Helvetica（默认）':'Avenir Next（默认）';
+  document.querySelector('#worksheet-english-font-options').hidden=printDictation.checked;
+  const layoutMode=printDictation.checked||printCustom.checked;
+  printSettings.hidden=!printCustom.checked;
+  printPageSettings.hidden=!layoutMode;
+  document.querySelector('#worksheet-dictation-border-option').hidden=!printDictation.checked;
+  if (printCustom.checked) updateWidthInputs();
+  const fill=printFill.checked,ipaFill=printIpaFill.checked;
+  printFill.disabled=printIpaFill.disabled=layoutMode;
+  document.querySelector('#print-choices').innerHTML=units.filter(unit=>printUnits.has(unit.id)).map(unit=>`
+    <fieldset class="print-word-group"><legend>${unit.id?`Unit ${unit.id} · `:''}${esc(unit.title)}</legend><div class="print-word-options">${entries.filter(entry=>entry.unit===unit.id).map(entry=>`
+    <label class="print-word-choice"><input type="checkbox" data-print-word="${entry.id}"${printIds.has(entry.id)?' checked':''}><span>${chineseOnly?'':`<span class="print-choice-word" lang="en">${coloredWord(entry.word,fill)}</span>${ipaFill?`<span class="print-choice-ipa" lang="en">/${esc(worksheetIPA(entry.ipa,true))}/</span>`:''}`}<span class="print-choice-meaning">${esc(entry.meaning)}</span></span></label>`).join('')}</div></fieldset>`).join('')||'<p class="print-empty">请先勾选需要打印的单元。</p>';
+  updatePrintCount();
+}
+function openPrintDialog() {
+  stopSpeech();
+  setPrintPreview(false);
+  previewIndex=0;
+  resetPrintSelection();
+  document.querySelector('#print-units').innerHTML=units.map(unit=>`<label><input type="checkbox" data-print-unit="${unit.id}"${printUnits.has(unit.id)?' checked':''}>${unit.id?`Unit ${unit.id} · `:''}${esc(unit.title)}</label>`).join('');
+  renderPrintChoices();
+  printDialog.showModal();
+}
+function buildPrintSheet() {
+  const selected=selectedPrintEntries();
+  if (printDictation.checked||printCustom.checked) {
+    const layout=selectedPrintLayout(selected);
+    printSheet.innerHTML=layout.pages?.map((page,index)=>worksheetPage(layout,page,index)).join('')??'';
+    return;
+  }
+  const fill=printFill.checked,ipaFill=printIpaFill.checked;
+  const title=fill?(ipaFill?'单词＋音标填空':'单词填空'):(ipaFill?'音标填空':'彩色词表');
+  printSheet.innerHTML=`<header class="print-sheet-heading"><h1>三年级上册英语 · ${title}</h1><p>共 ${selected.length} 条 · 姓名：____________　日期：____________</p><p class="print-color-key"><span class="ph-vowel">元音</span>　<span class="ph-group">字母组合</span>　<span class="ph-silent">不单独发音</span>${fill?'　· 补全单词字母':''}${ipaFill?'　· 补全音标中的元音部分':''}</p></header>`+
+    units.filter(unit=>selected.some(entry=>entry.unit===unit.id)).map(unit=>`<section class="print-unit"><h2>${unit.id?`Unit ${unit.id} · `:''}${esc(unit.title)}</h2><div class="print-grid">${selected.filter(entry=>entry.unit===unit.id).map((entry,index)=>`<article class="print-entry" data-id="${entry.id}"><div class="print-word-row"><span class="print-number">${String(index+1).padStart(2,'0')}</span><span class="print-word" lang="en">${coloredWord(entry.word,fill)}</span></div>${fill&&!ipaFill?'':`<p class="print-ipa${ipaFill?' is-fill':''}" lang="en">/${esc(worksheetIPA(entry.ipa,ipaFill))}/</p>`}<p class="print-meaning">${esc(entry.meaning)}</p></article>`).join('')}</div></section>`).join('');
+}
+printDialog.addEventListener('change',event=>{
+  const input=event.target;
+  if (input.matches('[data-print-unit]')) {
+    const id=Number(input.dataset.printUnit);
+    if (input.checked) printUnits.add(id); else printUnits.delete(id);
+    entries.filter(entry=>entry.unit===id).forEach(entry=>{
+      if (input.checked) printIds.add(entry.id); else printIds.delete(entry.id);
+    });
+    renderPrintChoices();
+  } else if (input.matches('[data-print-word]')) {
+    if (input.checked) printIds.add(input.dataset.printWord); else printIds.delete(input.dataset.printWord);
+    updatePrintCount();
+  } else if (input===printFill||input===printIpaFill||input.name==='print-mode') renderPrintChoices();
+});
+printPageSettings.addEventListener('input',updatePrintCount);
+printEnglishFont.addEventListener('change',updatePrintCount);
+printFontSize.addEventListener('input',updatePrintCount);
+document.fonts?.addEventListener('loadingdone',()=>{
+  if (printDialog.open&&printEnglishFont.value==='didact') updatePrintCount();
+});
+printSettings.addEventListener('input',event=>{
+  if (event.target.id==='worksheet-columns') updateWidthInputs();
+  if (event.target.id==='worksheet-content') renderPrintChoices();
+  else updatePrintCount();
+});
+printDialog.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if (!button) return;
+  const action=button.dataset.printAction;
+  if (action==='close') { printDialog.close(); return; }
+  if (action==='preview') { setPrintPreview(printPreview.hidden); updatePrintCount(); return; }
+  if (action==='preview-prev'||action==='preview-next') {
+    previewIndex+=action==='preview-prev'?-1:1;
+    updatePrintPreview(selectedPrintLayout(selectedPrintEntries()));
+    return;
+  }
+  if (action==='select-book') {
+    printUnits=new Set(units.map(unit=>unit.id));
+    printIds=new Set(validIds);
+    printDialog.querySelectorAll('[data-print-unit]').forEach(input=>{input.checked=true;});
+    renderPrintChoices();
+  } else if (action==='select-all'||action==='clear-all') {
+    printIds=new Set(action==='select-all'?entries.filter(entry=>printUnits.has(entry.unit)).map(entry=>entry.id):[]);
+    renderPrintChoices();
+  } else if (button.id==='print-submit'&&!button.disabled) {
+    buildPrintSheet();
+    window.print();
+  }
+});
+window.addEventListener('beforeprint',()=>{
+  stopSpeech();
+  if (!printDialog.open) resetPrintSelection();
+  buildPrintSheet();
+});
 function fitWordCards(force=false) {
   if (mode!=='study'||concealed) return;
   const grid=root.querySelector('.word-grid');
@@ -514,6 +752,7 @@ root.addEventListener('click',event=>{
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const action = button.dataset.action;
+  if (action==='open-print') { openPrintDialog(); return; }
   if (action==='toggle-phonics') {
     phonicsEnabled=!phonicsEnabled;
     document.body.classList.toggle('phonics-off',!phonicsEnabled);
@@ -597,3 +836,7 @@ document.addEventListener('keydown',event=>{
 });
 setReadingSettings(readingSettingsExpanded,false);
 render();
+
+const requestedPrint=new URLSearchParams(window.location.search).get('print');
+if (requestedPrint==='dictation') printDictation.checked=true;
+if (requestedPrint==='1'||requestedPrint==='dictation') openPrintDialog();

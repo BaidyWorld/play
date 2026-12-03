@@ -1,0 +1,140 @@
+:root {
+  color-scheme: light;
+  --ink: #192c53;
+  --green: #284ec6;
+  --green-hover: #1c3ea9;
+  --mint: #eaf0ff;
+  --paper: #f5f7ff;
+  --white: #fff;
+  --line: #dce4f5;
+  --muted: #4d607e;
+  --orange: #a44822;
+  --peach: #fff2d8;
+  --blue-soft: #eaf0ff;
+  --control-line: #8498c3;
+  --english: "Avenir Next", "Trebuchet MS", Arial, sans-serif;
+}
+
+@media screen {
+  .notebook-v2 :is(button, a, select, input):focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+  .notebook-v2 .sidebar { background: var(--white); }
+  .notebook-v2 .brand { color: var(--ink); letter-spacing: 0; }
+  .notebook-v2 .book-label, .notebook-v2 .sidebar-note { background: var(--blue-soft); color: var(--ink); border-radius: 12px; }
+  .notebook-v2 .book-label { padding: 9px; }
+  .notebook-v2 .edition { background: var(--white); color: var(--green); border-color: var(--line); }
+  .notebook-v2 .unit-button { border-radius: 12px; }
+  .notebook-v2 .unit-button:hover, .notebook-v2 .unit-button[aria-current=true] { background: var(--blue-soft); border-color: #cbd8fa; color: #203e9e; }
+  .notebook-v2 .unit-number { color: #3b527c; background: #edf1fa; border-color: var(--line); }
+  .notebook-v2 .unit-button[aria-current=true] .unit-number { color: white; background: var(--green); border-color: var(--green); }
+  .notebook-v2 .unit-name small { color: var(--muted); }
+  .notebook-v2 .topbar { background: var(--white); }
+  .notebook-v2 .reading-settings-toggle, .notebook-v2 .reading-controls select { border-color: var(--control-line); font-size: .875rem; }
+  .notebook-v2 .reading-controls label, .notebook-v2 .voice-help { color: var(--muted); font-size: .875rem; }
+  .notebook-v2 .reading-settings-toggle:hover { background: var(--blue-soft); }
+  .notebook-v2 .v1-link { font-weight: 650; }
+
+  .notebook-v2 .hero, .notebook-v2 .memory-hero {
+    background: radial-gradient(circle at 78% 44%, #fff 0, transparent 42%), #e9efff;
+    border-color: #cfdcff;
+    border-radius: 22px;
+  }
+  .notebook-v2 .hero-art { width: min(38%, 320px); height: auto; margin-right: 0; object-fit: contain; }
+  .notebook-v2 .hero p, .notebook-v2 .memory-hero p { color: var(--muted); font-size: 1rem; }
+  .notebook-v2 .hero h1, .notebook-v2 .memory-hero h1 { color: var(--ink); letter-spacing: .015em; }
+  .notebook-v2 .hero-kicker { color: var(--green); }
+  .notebook-v2 .section-top {
+    background: #e9efff; border: 1px solid #cfdcff; border-radius: 20px;
+    padding: 17px 19px; gap: 10px 16px;
+  }
+  .notebook-v2 #unit-title { margin: 0; font-size: clamp(1.35rem, 3vw, 2.15rem); }
+  .notebook-v2 .unit-kicker {
+    display: block; width: fit-content; margin: 0 0 3px; padding: 2px 8px;
+    background: #f9faff; color: #304aa1; border: 1px solid #c8d6ff; border-radius: 7px;
+    font: 750 .85rem/1.3 var(--english);
+  }
+  .notebook-v2 .count-tag, .notebook-v2 .mode-switch { background: #f9faff; border-color: #c8d6ff; color: var(--muted); }
+  .notebook-v2 .mode-switch button, .notebook-v2 .filter-button, .notebook-v2 .hide-button { font-size: .875rem; }
+  .notebook-v2 .mode-switch [data-action=configure-dictation] { color: var(--green); font-weight: 750; }
+  .notebook-v2 .filter-button[aria-pressed=true], .notebook-v2 .hide-button:not([aria-pressed=true]) { color: #2548a9; background: var(--blue-soft); border-color: #b7c9f5; }
+  .notebook-v2 .phonics-legend { color: var(--muted); background: #eef3ff; border-color: #d3def7; }
+  .notebook-v2 .phonics-legend strong, .notebook-v2 .phonics-legend small { color: var(--ink); }
+
+  .notebook-v2 :is(.word-card,.memory-group,.practice-card) {
+    background: var(--white); border-color: var(--line); box-shadow: 0 2px 0 #e1e7f6;
+  }
+  .notebook-v2 .word-card { border-radius: 16px; }
+  .notebook-v2 :is(.meaning,.memory-entry-meta .meaning) { font-size: 1rem; color: var(--ink); }
+  .notebook-v2 :is(.ipa,.memory-ipa,.entry-number,.entry-note,.study-tip) { color: var(--muted); }
+  .notebook-v2 .ipa { font-size: 1rem; }
+  .notebook-v2 .word-text { font-weight: 750; }
+  .notebook-v2 .play-icon { background: var(--blue-soft); color: var(--green); border-radius: 9px; }
+  .notebook-v2 .word-button:hover .play-icon { background: #dfe9ff; }
+  .notebook-v2 .is-speaking .play-icon, .notebook-v2 .word-button.is-speaking .play-icon { color: white; background: var(--green); }
+  .notebook-v2 .review-toggle { color: #586b96; }
+  .notebook-v2 .review-toggle[aria-pressed=true] { background: #fff2ca; color: #825500; }
+  .notebook-v2 .memory-example, .notebook-v2 .memory-entry { background: #f4f7ff; border-color: var(--line); }
+  .notebook-v2 .memory-tools input { border-color: var(--control-line); }
+  .notebook-v2 .start-strip { background: #fff5de; border-color: #ead6a9; }
+  .notebook-v2 .strip-text p { color: #695332; }
+  .notebook-v2 .primary-button { box-shadow: 0 2px 0 #193899; }
+  .notebook-v2 :is(.secondary-button,.phonics-toggle,.print-entry-button) { border-color: var(--control-line); color: #2d477e; }
+  .notebook-v2 :is(.secondary-button,.phonics-toggle):hover { background: var(--blue-soft); }
+  .notebook-v2 :is(.auto-reading-controls,.memory-group-actions) [aria-pressed=true] { color: white; }
+  .notebook-v2 .practice-listening { background: repeating-linear-gradient(180deg, #fafbff, #fafbff 31px, #e9effb 31px, #e9effb 32px); }
+  .notebook-v2 :is(.practice-checking,.question-navigation,.practice-actions) { background: #f7f9ff; }
+  .notebook-v2 .practice-progress-fill, .notebook-v2 .progress-dot.done { background: var(--green); }
+  .notebook-v2 .practice-meaning { color: var(--ink); }
+  .notebook-v2 .listen-button { background: var(--blue-soft); border-color: #7691e2; color: #2548a9; }
+  .notebook-v2 .listen-button.is-speaking { background: var(--green); color: white; }
+  .notebook-v2 #print-dialog { border-color: var(--control-line); }
+
+  #dictation-dialog {
+    width: min(690px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+    padding: 18px; border: 1px solid var(--line); border-radius: 20px;
+    background: var(--white); color: var(--ink); font: 1rem/1.45 "PingFang SC", system-ui, sans-serif;
+  }
+  #dictation-dialog::backdrop { background: #192c5377; }
+  .dictation-heading, .dictation-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dictation-heading h2 { margin: 0; font-size: 1.5rem; }
+  #dictation-dialog fieldset { margin: 12px 0; padding: 0; border: 0; min-width: 0; }
+  #dictation-dialog legend, .dictation-quantity { font-weight: 750; }
+  #dictation-dialog legend { margin-bottom: 6px; padding: 0; }
+  #dictation-dialog small { color: var(--muted); font-size: .8rem; }
+  .dictation-units, .dictation-scopes, .dictation-orders, .dictation-last-row { display: grid; gap: 8px; }
+  .dictation-units { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .dictation-scopes { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .dictation-orders, .dictation-last-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dictation-choice {
+    display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 8px; cursor: pointer;
+    border: 1px solid var(--control-line); border-radius: 9px;
+  }
+  .dictation-choice:has(input:checked) { background: var(--blue-soft); border-color: #4666c6; color: #203e9e; }
+  .dictation-choice input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--green); cursor: pointer; }
+  .dictation-review, .dictation-select { width: fit-content; margin-top: 8px; }
+  .dictation-select { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dictation-select select {
+    min-height: 44px; max-width: 100%; padding: 6px 8px; color: var(--ink);
+    font: inherit; background: white; border: 1px solid var(--control-line); border-radius: 8px;
+  }
+  .dictation-quantity { width: 100%; margin-top: 12px; display: block; }
+  .dictation-quantity select { display: block; width: 100%; margin-top: 6px; }
+  .dictation-footer { padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: .925rem; }
+  .dictation-footer button { flex: none; font-size: 1rem; }
+
+  @media (max-width: 760px) {
+    .notebook-v2 .section-top { padding: 11px; }
+    .notebook-v2 .hero-art { position: static; width: 32%; }
+    .notebook-v2 .hero-copy { max-width: 72%; }
+    .notebook-v2 .hero p { font-size: .9rem; }
+    .notebook-v2 .topbar-left { flex-wrap: wrap; column-gap: 10px; }
+    .notebook-v2 #breadcrumb { white-space: nowrap; }
+    .notebook-v2 .reading-controls label { font-size: .8rem; }
+  }
+  @media (max-width: 520px) {
+    #dictation-dialog { padding: 12px; }
+    .dictation-units, .dictation-scopes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .dictation-last-row { grid-template-columns: 1fr; gap: 0; }
+    .dictation-quantity { margin: 0 0 12px; }
+    .dictation-footer { flex-wrap: wrap; }
+  }
+}

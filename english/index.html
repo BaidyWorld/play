@@ -7,8 +7,10 @@
   <meta name="description" content="三年级上册英语词表，点击听读、查看音标，用纸笔默写并核对。">
   <title>小小英语本 · 三年级上册</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=group-buttons-20261025">
-  <script type="module" src="./app.mjs?v=group-buttons-20261025"></script>
+  <link rel="stylesheet" href="./styles.css?v=print-defaults-20261203">
+  <link rel="preload" href="./fonts/DidactGothic-Regular.ttf?v=2" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./printing.css?v=print-defaults-20261203">
+  <script type="module" src="./app.mjs?v=print-defaults-20261203"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到练习内容</a>
@@ -49,6 +51,77 @@
       <footer class="footer"><span>跟着课本学，用自己的笔记住。</span><span>音标采用英式标注 · 核对结果由你记录</span></footer>
     </div>
   </div>
+  <dialog id="print-dialog" class="print-workspace" aria-labelledby="print-title" aria-describedby="print-description">
+    <header class="print-dialog-heading"><div><h2 id="print-title">打印词表</h2><p id="print-description">选择课本单元和词条，按 A4 纸排版。</p></div><button class="secondary-button" type="button" data-print-action="close">关闭</button></header>
+    <div class="print-dialog-body">
+    <div class="print-dialog-controls">
+    <fieldset class="print-unit-picker">
+      <legend>课本单元 · 可多选</legend>
+      <div class="print-selection-actions"><button type="button" data-print-action="select-book">选整本课本</button></div>
+      <div id="print-units"></div>
+    </fieldset>
+    <fieldset class="print-modes">
+      <legend>打印模式</legend>
+      <label class="print-fill-option"><input type="radio" name="print-mode" id="print-standard" checked>普通词表／填空</label>
+      <label class="print-fill-option"><input type="radio" name="print-mode" id="print-dictation">中文提示，默写英文 <span>A4 两组中文提示＋答题格</span></label>
+      <label class="print-fill-option"><input type="radio" name="print-mode" id="print-custom">自定义版式</label>
+    </fieldset>
+    <label class="print-fill-option"><input type="checkbox" id="print-fill">单词填空 <span>隐藏部分字母，保留中文提示</span></label>
+    <label class="print-fill-option"><input type="checkbox" id="print-ipa-fill">音标填空 <span>音标中的元音部分留空，可与单词填空一起使用</span></label>
+    <div id="worksheet-english-font-options" class="worksheet-settings">
+      <label>英文字体
+        <select id="worksheet-english-font">
+          <option value="original" selected>Avenir Next（默认）</option>
+          <option value="didact">Didact Gothic</option>
+          <option value="futura">Futura</option>
+          <option value="avenir">Avenir Next</option>
+          <option value="arial">Arial</option>
+        </select>
+      </label>
+      <label id="worksheet-font-size-option" hidden>内容字号（磅）<input type="number" id="worksheet-font-size" min="8" max="28" step="1" value="11"></label>
+    </div>
+    <fieldset id="print-page-settings" class="print-modes" hidden>
+      <legend>页面标题</legend>
+      <div class="worksheet-settings">
+        <label>打印标题<input type="text" id="worksheet-title" value="三年级上册英语练习" maxlength="30" placeholder="留空时省略标题"></label>
+        <label class="worksheet-ipa" id="worksheet-dictation-border-option"><input type="checkbox" id="worksheet-dictation-border" checked>显示表格线</label>
+      </div>
+    </fieldset>
+    <fieldset id="print-custom-settings" class="print-modes" hidden>
+      <legend>自定义版式</legend>
+      <div class="worksheet-settings">
+        <label>版式<select id="worksheet-style"><option value="table">表格</option><option value="four-lines">四线格</option><option value="ruled">横线</option><option value="plain">纯文字</option></select></label>
+        <label id="worksheet-alignment-option">内容对齐<select id="worksheet-alignment"><option value="top">左上对齐</option><option value="center" selected>左居中对齐</option><option value="bottom">左下对齐</option></select></label>
+        <label>打印内容<select id="worksheet-content"><option value="both">中英对照</option><option value="chinese" selected>只印中文</option><option value="english">只印英文</option></select></label>
+        <label>每页行数<input type="number" id="worksheet-rows" min="1" max="24" value="10"></label>
+        <label>每页列数<input type="number" id="worksheet-columns" min="1" max="6" value="2"></label>
+        <label>行高（毫米）<input type="number" id="worksheet-height" min="8" max="272" step="0.1" placeholder="自动铺满"></label>
+        <label class="worksheet-ipa"><input type="checkbox" id="worksheet-ipa">加印英式音标</label>
+        <label class="worksheet-ipa"><input type="checkbox" id="worksheet-numbered" checked>显示序号</label>
+      </div>
+      <div id="worksheet-widths" class="worksheet-settings"></div>
+    </fieldset>
+    <div class="print-selection-actions"><span id="print-count" role="status"></span><button type="button" data-print-action="select-all">全选词条</button><button type="button" data-print-action="clear-all">取消全选</button></div>
+    <div id="print-choices"></div>
+    </div>
+    <section id="print-preview" aria-labelledby="print-preview-title" hidden>
+      <div class="print-preview-heading">
+        <h3 id="print-preview-title" tabindex="-1">A4 预览</h3>
+        <button type="button" class="secondary-button" data-print-action="preview-prev">上一页</button>
+        <span id="print-preview-count" role="status"></span>
+        <button type="button" class="secondary-button" data-print-action="preview-next">下一页</button>
+      </div>
+      <div id="print-preview-page" class="print-preview-surface"></div>
+    </section>
+    </div>
+    <footer class="print-dialog-footer">
+      <span id="print-color-tip">彩色打印请在浏览器中选择彩色。</span>
+      <span id="print-layout-error" role="status" hidden></span>
+      <button class="secondary-button" type="button" data-print-action="preview" aria-controls="print-preview" aria-expanded="false" hidden>预览</button>
+      <button class="primary-button" type="button" id="print-submit">预览并打印</button>
+    </footer>
+  </dialog>
+  <section id="print-sheet" class="print-sheet" aria-label="待打印词表"></section>
   <div id="announcement" class="sr-only" aria-live="polite"></div>
 </body>
 </html>

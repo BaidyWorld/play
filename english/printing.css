@@ -1,0 +1,184 @@
+@font-face {
+  font-family:"Didact Gothic";
+  src:url("./fonts/DidactGothic-Regular.ttf?v=2") format("truetype");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+
+#print-dialog.print-workspace .print-choice-word,
+.print-workspace ~ #print-sheet .print-word {
+  font-family:var(--worksheet-english-font,"Avenir Next","Trebuchet MS",Arial,sans-serif);
+}
+.print-custom-page .worksheet-word {
+  font-family:var(--worksheet-english-font,inherit);
+}
+[data-print-font="didact"]{--worksheet-english-font:"Didact Gothic","Futura",sans-serif}
+[data-print-font="futura"]{--worksheet-english-font:"Futura",sans-serif}
+[data-print-font="avenir"]{--worksheet-english-font:"Avenir Next",sans-serif}
+[data-print-font="arial"]{--worksheet-english-font:"Arial",sans-serif}
+
+/* Print controls stay separate from the study and dictation layout. */
+.print-entry-button{border-color:#c8d5bf;background:var(--white);white-space:nowrap}
+#print-dialog{width:min(760px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:20px;border:1px solid #c8d5bf;border-radius:16px;background:var(--paper);color:var(--ink);overflow:auto}
+#print-dialog::backdrop{background:#203e3566}
+.print-dialog-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.print-dialog-heading h2{font-size:22px;margin:0 0 8px}.print-dialog-heading p{font-size:13px;line-height:1.7;margin:0;color:var(--muted)}.print-dialog-heading button{min-width:0;padding:8px 12px;min-height:44px}
+.print-unit-picker{margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:10px}.print-unit-picker legend{font-size:13px}#print-units{display:flex;gap:6px;flex-wrap:wrap}#print-units label{display:flex;align-items:center;gap:7px;min-height:44px;padding:7px 10px;background:var(--white);border:1px solid var(--line);border-radius:7px;font-size:13px;cursor:pointer}
+#print-dialog input{accent-color:var(--green);width:18px;height:18px;flex-shrink:0}#print-dialog input:focus-visible{outline:3px solid #cf6a2e;outline-offset:3px}
+.print-fill-option{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:44px;font-size:14px;cursor:pointer}.print-fill-option span{font-size:12px;color:var(--muted)}
+.print-selection-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0;font-size:13px}.print-selection-actions>span{margin-right:auto}.print-selection-actions button{min-height:44px;border:1px solid #c8d5bf;background:var(--white);border-radius:7px;padding:8px 10px;font-size:12px}
+#print-choices{max-height:40vh;max-height:40dvh;overflow:auto;padding:4px}.print-word-group{border:1px solid var(--line);border-radius:10px;margin:0 0 16px;padding:10px}.print-word-group legend{font-size:14px;font-weight:600}.print-word-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.print-word-choice{display:flex;align-items:flex-start;gap:9px;padding:9px;min-height:44px;border:1px solid var(--line);border-radius:7px;background:var(--white);cursor:pointer;min-width:0}.print-word-choice>span{min-width:0}.print-choice-word{display:block;font-family:"Avenir Next","Trebuchet MS",Arial,sans-serif;font-size:17px;line-height:1.5;overflow-wrap:anywhere}.print-choice-meaning{display:block;font-size:12px;line-height:1.6;color:var(--muted);margin-top:3px}
+.print-dialog-footer{position:sticky;bottom:-20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--paper);padding:16px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.print-dialog-footer button{min-width:0;min-height:44px;font-size:14px;padding:10px 18px}.print-empty{font-size:14px;color:var(--muted)}
+#print-sheet{display:none}.print-sheet .ph-vowel,#print-dialog .ph-vowel{color:#a24420}.print-sheet .ph-group,#print-dialog .ph-group{color:#146c60;text-decoration-color:#9bbfb0}.print-sheet .ph-silent,#print-dialog .ph-silent{color:#6e756d}
+@media(max-width:600px){#print-dialog{padding:14px}.print-word-options{grid-template-columns:minmax(0,1fr)}.print-dialog-heading h2{font-size:19px}.print-dialog-footer{bottom:-14px}.print-dialog-footer>span{width:100%}}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+  html,body{background:white!important;color:#203e35!important;margin:0!important;padding:0!important;font-size:10pt}
+  body>*{display:none!important}
+  body>#print-sheet{display:block!important;width:100%;font-family:"PingFang SC","Microsoft YaHei",sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .print-sheet-heading h1{font-size:18pt;margin:0 0 3mm}.print-sheet-heading p{font-size:10pt;line-height:1.5;margin:0 0 2mm}.print-color-key{padding-bottom:2mm;border-bottom:1px solid #c8d5bf}
+  .print-unit h2{font-size:12pt;margin:4mm 0 2mm;break-after:avoid;page-break-after:avoid}
+  .print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5mm 4mm}
+  .print-entry{break-inside:avoid;page-break-inside:avoid;min-width:0;border:1px solid #d2d9cd;border-radius:2mm;padding:1mm}
+  .print-word-row{display:flex;align-items:baseline;gap:2mm}.print-number{font-size:9pt;color:#69766d;flex-shrink:0}.print-word{font-family:"Avenir Next","Trebuchet MS",Arial,sans-serif;font-weight:650;font-size:18pt;line-height:1.25;white-space:nowrap}
+  .print-ipa{font:9pt/1.1 "Times New Roman",serif;margin:.5mm 0;color:#60705f}.print-meaning{font-size:9.5pt;line-height:1.2;margin:.5mm 0 0}
+}
+
+.print-choice-ipa{display:block;font:14px/1.5 "Times New Roman",serif;color:var(--muted);margin-top:3px}
+@media print{.print-ipa.is-fill{font-size:11pt;line-height:1.1}}
+
+.print-modes{margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px}
+.print-modes legend{font-size:13px}
+.print-fill-option:has(input:disabled){color:var(--muted);cursor:default}
+
+
+#print-dialog.print-workspace[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.print-workspace .print-dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 4px}
+.print-workspace .print-dialog-footer{position:static;flex:none;justify-content:flex-end;padding-top:10px}
+.print-workspace .print-dialog-footer>span{margin-right:auto}
+#print-layout-error{color:#9b371d;font-size:13px}
+.print-unit-picker .print-selection-actions{margin:0 0 8px}
+#print-custom-settings{margin:10px 0;padding-bottom:10px}
+#print-page-settings{margin:10px 0;padding-bottom:4px}
+#print-page-settings .worksheet-settings{grid-template-columns:minmax(0,1fr) auto}
+.worksheet-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:6px 0}
+#worksheet-english-font-options{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px}
+.worksheet-settings label{display:flex;min-width:0;flex-direction:column;gap:4px;font-size:13px}
+#print-dialog .worksheet-settings :is(select,input[type="number"],input[type="text"]){width:100%;min-width:0;min-height:44px;padding:6px 8px;border:1px solid #aab8a5;border-radius:7px;color:var(--ink);background:var(--white);font:inherit}
+.worksheet-settings .worksheet-ipa{flex-direction:row;align-items:center;align-self:end;min-height:44px}
+.print-preview-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.print-preview-heading h3{margin-right:auto}
+.print-preview-heading button{padding-inline:9px}
+.print-preview-surface{width:min(100%,540px);margin:8px auto 12px;container-type:inline-size;background:white;box-shadow:0 0 0 1px var(--line)}
+@media(min-width:900px){
+  #print-dialog.print-workspace:has(#print-preview:not([hidden])){width:min(1080px,calc(100% - 24px));height:min(840px,calc(100dvh - 24px))}
+  .print-workspace .print-dialog-body:has(#print-preview:not([hidden])){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;flex:1;overflow:hidden}
+  .print-workspace .print-dialog-body:has(#print-preview:not([hidden]))>:is(.print-dialog-controls,#print-preview){min-height:0;overflow:auto;padding:0 4px}
+}
+@media screen {
+  #print-sheet.is-measuring{display:block;position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto -10000px;width:210mm;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+}
+@media(max-width:600px){
+  .worksheet-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .print-workspace .print-dialog-footer{gap:8px}
+  .print-workspace .print-dialog-footer button{padding-inline:12px}
+}
+
+.print-dictation-page,.print-custom-page {
+  --print-mm:1mm;
+  --worksheet-border:max(1px,calc(.32 * var(--print-mm)));
+  position:relative;
+  box-sizing:border-box;
+  display:grid;
+  width:100%;
+  height:calc(296 * var(--print-mm));
+  padding:calc(12 * var(--print-mm));
+  text-align:left;
+  color:#111;
+  font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#fff;
+}
+.worksheet-titled{padding-top:calc(22 * var(--print-mm))}
+.worksheet-page-title,.worksheet-page-number {
+  position:absolute;
+  inset-inline:calc(12 * var(--print-mm));
+  margin:0;
+  color:#111;
+  text-align:center;
+}
+.worksheet-page-title {
+  top:calc(12 * var(--print-mm));
+  font-size:calc(5.6 * var(--print-mm));
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.worksheet-page-number {
+  bottom:calc(6 * var(--print-mm));
+  font-size:calc(3.5 * var(--print-mm));
+  line-height:1.2;
+}
+.print-preview-surface :is(.print-dictation-page,.print-custom-page){--print-mm:calc(100cqw / 210)}
+.print-dictation-page {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:repeat(var(--rows),minmax(0,1fr));
+}
+.print-dictation-page .worksheet-cell{justify-content:center;padding:calc(.5 * var(--print-mm)) calc(1.6 * var(--print-mm))}
+.print-dictation-prompt {
+  margin:0;
+  min-width:0;
+  font-size:calc(3.55 * var(--print-mm));
+  line-height:1.18;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+
+.print-custom-page {
+  grid-template-columns:var(--widths);
+  grid-template-rows:repeat(var(--rows),calc(var(--row-height) * var(--print-mm)));
+  align-content:start;
+  justify-content:start;
+  font-size:calc(var(--worksheet-font-size) * .35278 * var(--print-mm));
+  line-height:1.25;
+}
+.worksheet-cell {
+  display:flex;flex-direction:column;
+  min-width:0;min-height:0;
+  padding:calc(1.3 * var(--print-mm)) calc(2 * var(--print-mm));
+  overflow-wrap:anywhere;
+}
+.worksheet-prompt {flex:none}
+.worksheet-prompt-numbered {display:flex;gap:calc(1 * var(--print-mm))}
+.worksheet-prompt-numbered>div{min-width:0}
+.worksheet-entry-number{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.worksheet-phonetic{font-size:.9em}
+.worksheet-table .worksheet-cell {
+  border-right:var(--worksheet-border) solid #222;
+  border-bottom:var(--worksheet-border) solid #222;
+}
+.worksheet-table .worksheet-first-column{border-left:var(--worksheet-border) solid #222}
+.worksheet-table .worksheet-first-row{border-top:var(--worksheet-border) solid #222}
+.worksheet-align-center .worksheet-cell{justify-content:safe center}
+.worksheet-align-bottom .worksheet-cell{justify-content:safe end}
+.worksheet-lines {
+  display:flex;flex-direction:column;justify-content:space-between;
+  margin-top:auto;
+  flex:0 0 calc(8 * var(--print-mm));
+}
+.worksheet-ruled .worksheet-lines{flex-basis:calc(4 * var(--print-mm));justify-content:flex-end}
+.worksheet-lines i{display:block;border-top:calc(.2 * var(--print-mm)) solid #555}
+.worksheet-four-lines .worksheet-lines {
+  order:-1;
+  margin:0 calc(-2 * var(--print-mm));
+  flex-basis:calc(11 * var(--print-mm));
+}
+.worksheet-four-lines .worksheet-lines i{border-top:max(1px,calc(.25 * var(--print-mm))) solid #555}
+.worksheet-four-lines .worksheet-lines i:nth-child(2),
+.worksheet-four-lines .worksheet-lines i:nth-child(3){border-top-color:#aaa}
+.worksheet-four-lines .worksheet-prompt{margin-top:calc(2 * var(--print-mm))}
+
+@page dictation{size:A4 portrait;margin:0}
+@media print {
+  .print-workspace ~ #print-sheet .print-entry{border-color:#222}
+  #print-sheet :is(.print-dictation-page,.print-custom-page){page:dictation;break-inside:avoid;break-after:page}
+  #print-sheet :is(.print-dictation-page,.print-custom-page):last-child{break-after:auto}
+}

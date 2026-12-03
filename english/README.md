@@ -77,3 +77,15 @@ node check.cjs --deployment-only
 五上词表和读音文件放在 `english/books/grade5/`。其速记按单元分组，每组最多六条。三上的联想分组与双语例句继续使用。
 
 五上的单元录音含 123 条教材双读片段。Unit 2 的 `stay` 和专有名词区的 8 条词汇由设备朗读补充。
+
+## NAS 独立站点
+
+从仓库根目录生成 NAS 发布目录，参数指定一个尚不存在的路径。脚本只需 Python 3 标准库。
+
+```sh
+python3 english/deploy/nas/package.py /tmp/english-nas-site
+```
+
+生成目录里的 `index.html` 是选书首页，`play/english/` 存放两册课本和教材音频。发布时先把生成的 `play/` 同步至 NAS 网站根目录的 `play/`，再发布根目录的 `index.html`。NAS 的 Web 服务将网站根目录设为该发布位置，并用 `index.html` 作为默认首页。
+
+NAS 包把浏览器模块的扩展名转换成 `.js`，适配服务器的 JavaScript MIME 类型。课本的“返回大厅”在 NAS 指向选书首页，在 GitHub Pages 指向游戏大厅。当前 NAS 站点为 [小小英语本](https://english.baidy.top/)。

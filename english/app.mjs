@@ -1,10 +1,37 @@
-import {textbookClips} from './textbook-audio.mjs';
-import {memoryGroups} from './memory.mjs';
-import {examples} from './examples.mjs';
+import {bookId, bookStorageKey, loadBook} from './books.mjs';
 import {worksheetParts,worksheetIPA} from './worksheet.mjs?v=print-ipa-20261109';
-import {entries, units} from './vocabulary.mjs';
 import {printTableLayout} from './print-layout.mjs';
 import {startRound, revealAnswer, markAnswer, moveQuestion, parseProgress, applyResults, chooseVoice, voicesForAccent, parseVoiceSettings} from './core.mjs';
+
+const bookUrl = new URL(window.location.href);
+const activeBook = bookId(bookUrl.searchParams.get('book'));
+const root = document.querySelector('#app');
+const bookPicker = document.querySelector('#book-select');
+bookPicker.value = activeBook;
+bookPicker.addEventListener('change', () => {
+  const url = new URL(window.location.href);
+  if (bookPicker.value === 'grade3') url.searchParams.delete('book');
+  else url.searchParams.set('book', bookPicker.value);
+  url.searchParams.delete('print');
+  url.hash = '';
+  bookPicker.value = activeBook;
+  window.location.assign(url);
+});
+const book = await loadBook(activeBook).catch(error => {
+  root.innerHTML = '<p class="notice" role="alert">课本暂时无法加载。可以刷新页面，或在「我的课本」切换。</p>';
+  throw error;
+});
+const {entries, units, textbookClips, memoryGroups, memoryKinds, examples} = book;
+const hasExamples = Object.keys(examples).length > 0;
+const recordedClips = Object.values(textbookClips);
+const doubleReading = recordedClips.length > 0 && recordedClips.every(clip => clip.readings === 2);
+const hasUnrecordedEntries = entries.some(entry => !textbookClips[entry.id]);
+
+document.title = `小小英语本 · ${book.label}`;
+document.querySelector('.brand').href = activeBook === 'grade5' ? './?book=grade5' : './';
+document.querySelector('#print-description').textContent = `选择${book.label}的单元和词条，按 A4 纸排版。`;
+document.querySelector('#worksheet-title').value = `${book.label}英语练习`;
+document.querySelector('#source-select option[value="textbook"]').textContent = doubleReading ? '教材原声（双读）' : '教材原声';
 
 const icons = {
   sound:'<path d="m11 5-6 4H2v6h3l6 4V5Z"/><path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
@@ -31,13 +58,12 @@ function phonicsLegend() {
 }
 const byId = new Map(entries.map(e=>[e.id,e]));
 const validIds = new Set(byId.keys());
-const storageKey = 'english-notebook-progress-v1';
+const storageKey = bookStorageKey(activeBook, 'progress');
 const voiceStorageKey = 'english-notebook-voice-v1';
 const sourceStorageKey = 'english-notebook-audio-source-v1';
 const settingsStorageKey = 'english-notebook-settings-expanded-v1';
-const viewStorageKey = 'english-notebook-view-v1';
+const viewStorageKey = bookStorageKey(activeBook, 'view');
 const phonicsStorageKey = 'english-notebook-phonics-v1';
-const root = document.querySelector('#app');
 let progress = {again:[],counts:{},last:[]};
 let unitId = 1, filter = 'all', concealed = false, mode = 'study';
 let readingSettingsExpanded = false, phonicsEnabled = true;
@@ -56,7 +82,6 @@ const heardIds = new Set();
 let readingQueue = null;
 let fittedWordGrid = null, fittedWordWidth = 0;
 let memoryQuery = '', practiceContext = '', practiceReturnMode = 'study';
-const entryByWord = new Map(entries.map(entry=>[entry.word,entry]));
 let synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 let currentSpeech = null, currentAudio = null, speechSerial = 0;
 let audioSource = 'textbook';
@@ -88,7 +113,7 @@ function speechNotice(text) {
   element.hidden = !text;
 }
 function voiceLabel() {
-  if (audioSource==='textbook') return '教材原声 · 双读';
+  if (audioSource==='textbook') return doubleReading?'教材原声 · 双读':'教材原声';
   if (!synth) return '此浏览器不支持朗读';
   const accent = voiceSettings.accent === 'en-US' ? '美式' : '英式';
   return chooseVoice(voices, voiceSettings.accent, voiceSettings.voiceId) ? `${accent}发音` : `${accent}语音待就绪`;
@@ -117,7 +142,8 @@ function updateVoiceStatus() {
   preview.disabled=audioSource==='textbook'?!('Audio' in window):!synth;
   preview.textContent=audioSource==='textbook'?'试听原声':'试听角色';
   const help = document.querySelector('#voice-help');
-  if (audioSource==='textbook') help.textContent='保留教材每条读两遍的原声，口音和角色随录音；专有名词原声暂缺，点读时会提示改用设备朗读。';
+  if (audioSource==='textbook') help.textContent=
+    `${doubleReading?'教材原声每条读两遍。':''}口音和角色随教材录音。${hasUnrecordedEntries?'未收录原声的词条会提示改用设备朗读。':''}`;
   else if (!synth) help.textContent = '当前浏览器不支持朗读，请换用 Safari、Chrome 或 Edge。词表与纸笔练习仍可使用。';
   else if (!available.length) help.textContent = `当前设备尚无${voiceSettings.accent==='en-US'?'美式':'英式'}英语角色，可稍后点试听重试，或在设备语音设置中添加对应英语语音。`;
   else if (voiceSettings.voiceId && !preferred) help.textContent = `上次的角色暂不可用，当前使用 ${available[0].name}。下方音标统一为英式标注。`;
@@ -292,7 +318,7 @@ document.querySelector('#source-select').addEventListener('change',event=>{
   try { localStorage.setItem(sourceStorageKey,audioSource); }
   catch { storageWarning(); }
   updateVoiceStatus();
-  announce(audioSource==='textbook'?'已切换为教材原声，每条读两遍。':'已切换为设备朗读。');
+  announce(audioSource==='textbook'?`已切换为教材原声。${doubleReading?'每条读两遍。':''}`:'已切换为设备朗读。');
 });
 document.querySelector('#accent-select').addEventListener('change',event=>{
   stopSpeech(); speechNotice('');
@@ -309,7 +335,8 @@ document.querySelector('#voice-select').addEventListener('change',event=>{
 document.querySelector('#voice-preview').addEventListener('click',event=>{
   if (audioSource==='textbook') {
     const sample=entries.find(entry=>entry.unit===unitId&&textbookClips[entry.id])||entries.find(entry=>textbookClips[entry.id]);
-    speak(sample.speak,event.currentTarget,sample.id);
+    if (sample) speak(sample.speak,event.currentTarget,sample.id);
+    else speechNotice('这册暂时没有可试听的教材录音。');
   } else speak("Hello! Let's learn English.",event.currentTarget);
 });
 if (synth) synth.addEventListener('voiceschanged',updateVoiceStatus);
@@ -338,7 +365,7 @@ const notebookArt = `<svg class="hero-art" viewBox="0 0 250 185" fill="none" ari
 function renderNav() {
   const memorySelected=mode==='memory'||(mode==='practice'&&practiceReturnMode==='memory');
   document.querySelector('#units').innerHTML = units.map(unit=>`<button class="unit-button" data-unit="${unit.id}" aria-current="${!memorySelected&&unit.id===unitId}" aria-label="${unit.id?`Unit ${unit.id}，`:''}${unit.title}"><span class="unit-number">${unit.id || '词'}</span><span class="unit-name">${unit.title}<small>${unit.id?`Unit ${unit.id} · `:''}${unit.subtitle}</small></span><span class="unit-arrow">${icon('chevron',13)}</span></button>`).join('')+`<button class="unit-button memory-nav" data-action="memory" aria-current="${memorySelected}"><span class="unit-number">${icon('repeat',18)}</span><span class="unit-name">串词速记<small>全册词汇 · 联想记忆</small></span><span class="unit-arrow">${icon('chevron',13)}</span></button>`;
-  document.querySelector('#breadcrumb').textContent = `我的课本 / ${memorySelected?'串词速记':unitId?`Unit ${unitId}`:'专有名词'}`;
+  document.querySelector('#breadcrumb').textContent = `${book.label} / ${memorySelected?'串词速记':unitId?`Unit ${unitId}`:'专有名词'}`;
 }
 function currentEntries() { return entries.filter(e=>e.unit===unitId && (filter!=='again'||progress.again.includes(e.id))); }
 function modeSwitch() {
@@ -349,7 +376,7 @@ function studyView() {
   const all = entries.filter(e=>e.unit===unitId);
   const shown = currentEntries();
   const reviewCount = all.filter(e=>progress.again.includes(e.id)).length;
-  return `<section class="hero" aria-labelledby="welcome-title"${readingSettingsExpanded?'':' hidden'}><div class="hero-copy"><div class="hero-kicker">三年级上册 · 纸笔记忆小练习</div><h1 id="welcome-title">听一听，<br class="mobile-break">写一写。</h1><p>点击单词，跟着读一遍。<br>再拿起笔，把记住的写下来。</p></div>${notebookArt}</section>
+  return `<section class="hero" aria-labelledby="welcome-title"${readingSettingsExpanded?'':' hidden'}><div class="hero-copy"><div class="hero-kicker">${book.label} · 纸笔记忆小练习</div><h1 id="welcome-title">听一听，<br class="mobile-break">写一写。</h1><p>点击单词，跟着读一遍。<br>再拿起笔，把记住的写下来。</p></div>${notebookArt}</section>
   <section aria-labelledby="unit-title"><div class="section-top"><div class="section-heading"><h2 id="unit-title">${unit.id?`Unit ${unit.id}`:'专有名词'}</h2><span class="count-tag">${all.length} 条词汇</span></div>${modeSwitch()}</div>
   <div class="toolbar"><div class="filter-buttons"><button class="filter-button" data-action="all" aria-pressed="${filter==='all'}">全部词汇</button><button class="filter-button" data-action="again" aria-pressed="${filter==='again'}">${icon('star',14)}再练词<span class="filter-count">${reviewCount}</span></button><button class="filter-button print-entry-button" data-action="open-print">打印词表</button></div><div class="toolbar-right"><button class="hide-button" data-action="conceal" aria-pressed="${concealed}">${icon(concealed?'eye':'hide',15)}${concealed?'显示英文':'遮住英文'}</button><span class="voice-status"><span class="voice-dot${audioSource==='system'&&!synth?' unavailable':''}"></span><span data-voice-status>${voiceLabel()}</span></span>${shown.length?`<div class="auto-reading-controls" aria-label="单词自动朗读"><button class="secondary-button" data-action="auto-read" aria-pressed="false">自动朗读</button><button class="secondary-button" data-action="stop-reading" hidden>结束朗读</button></div>`:''}</div></div>
   ${shown.length?'<p id="auto-reading-status" class="sr-only" role="status">按当前列表顺序逐条朗读，读完自动结束。</p>':''}
@@ -538,7 +565,7 @@ function buildPrintSheet() {
   }
   const fill=printFill.checked,ipaFill=printIpaFill.checked;
   const title=fill?(ipaFill?'单词＋音标填空':'单词填空'):(ipaFill?'音标填空':'彩色词表');
-  printSheet.innerHTML=`<header class="print-sheet-heading"><h1>三年级上册英语 · ${title}</h1><p>共 ${selected.length} 条 · 姓名：____________　日期：____________</p><p class="print-color-key"><span class="ph-vowel">元音</span>　<span class="ph-group">字母组合</span>　<span class="ph-silent">不单独发音</span>${fill?'　· 补全单词字母':''}${ipaFill?'　· 补全音标中的元音部分':''}</p></header>`+
+  printSheet.innerHTML=`<header class="print-sheet-heading"><h1>${book.label}英语 · ${title}</h1><p>共 ${selected.length} 条 · 姓名：____________　日期：____________</p><p class="print-color-key"><span class="ph-vowel">元音</span>　<span class="ph-group">字母组合</span>　<span class="ph-silent">不单独发音</span>${fill?'　· 补全单词字母':''}${ipaFill?'　· 补全音标中的元音部分':''}</p></header>`+
     units.filter(unit=>selected.some(entry=>entry.unit===unit.id)).map(unit=>`<section class="print-unit"><h2>${unit.id?`Unit ${unit.id} · `:''}${esc(unit.title)}</h2><div class="print-grid">${selected.filter(entry=>entry.unit===unit.id).map((entry,index)=>`<article class="print-entry" data-id="${entry.id}"><div class="print-word-row"><span class="print-number">${String(index+1).padStart(2,'0')}</span><span class="print-word" lang="en">${coloredWord(entry.word,fill)}</span></div>${fill&&!ipaFill?'':`<p class="print-ipa${ipaFill?' is-fill':''}" lang="en">/${esc(worksheetIPA(entry.ipa,ipaFill))}/</p>`}<p class="print-meaning">${esc(entry.meaning)}</p></article>`).join('')}</div></section>`).join('');
 }
 printDialog.addEventListener('change',event=>{
@@ -623,18 +650,18 @@ function wordCard(entry, number) {
   const flagged = progress.again.includes(entry.id);
   return `<article class="word-card${entry.word.length>12?' long-card':''}"><div class="card-top"><span class="entry-number">${String(number).padStart(2,'0')}${entry.type!=='word'?`<span class="type-tag">${entry.type==='phrase'?'短语':'句子'}</span>`:''}</span><button class="review-toggle" data-action="flag" data-id="${entry.id}" aria-pressed="${flagged}" aria-label="${flagged?'移出':'加入'}再练词，第 ${number} 条">${icon('star',17,flagged)}</button></div><button class="word-button" data-action="speak" data-id="${entry.id}" aria-label="${concealed?`朗读第 ${number} 条`:`朗读 ${esc(entry.word)}`}"><span class="word-text ${entry.word.length>12?'long':''}" lang="en">${concealed?'<span class="hidden-word" aria-hidden="true"></span>':coloredWord(entry.word)}</span><span class="play-icon">${icon('sound',16)}</span></button>${concealed?'<p class="ipa hidden-ipa">先在纸上写一写</p>':`<p class="ipa" lang="en">/${esc(entry.ipa)}/</p>`}<p class="meaning">${esc(entry.meaning)}</p>${entry.note&&!concealed?`<p class="entry-note">${esc(entry.note)}</p>`:''}</article>`;
 }
-const memoryKinds = {sound:'相似拼写与读音',relation:'对照与词形变化',scene:'场景联想'};
 function memoryView() {
   return `<section class="memory-hero"><div><div class="hero-kicker">全册词汇 · 串起来记</div><h1 id="memory-title" tabindex="-1">一串词，一起记。</h1><p>读一串，在纸上写一串，再遮住英文试着回忆。<br>记不住的点星星，稍后再练。</p></div><span class="memory-total">${entries.length}<small>条课本词汇</small></span></section>
     <div class="section-top memory-toolbar"><div class="section-heading"><h2>串词速记</h2></div><button class="hide-button" data-action="conceal" aria-pressed="${concealed}">${icon(concealed?'eye':'hide',15)}${concealed?'显示英文':'遮住英文'}</button></div>
-    <div class="memory-tools"><label for="memory-search">找一个词<input id="memory-search" type="search" placeholder="输入英文或中文" value="${esc(memoryQuery)}" autocomplete="off"></label><nav class="memory-jumps" aria-label="速记分组">${Object.entries(memoryKinds).map(([kind,label])=>`<a href="#memory-${kind}">${label}</a>`).join('')}</nav></div>
-    <p class="memory-guide">每次先选一小组：点读 → 看提示串起来 → 遮词回忆 → 纸笔听写。同一个词也会出现在不同的联想中。短例句为练习示例，点击使用设备朗读。“单词＋例句”会在单词后停 1.5 秒、例句后停 2 秒，留时间跟读。</p>
-    ${Object.entries(memoryKinds).map(([kind,label])=>`<section class="memory-section" id="memory-${kind}" aria-labelledby="memory-heading-${kind}"><div class="memory-section-heading"><h2 id="memory-heading-${kind}">${label}</h2><span>${memoryGroups.filter(group=>group.kind===kind).length} 组</span></div><div class="memory-grid">${memoryGroups.filter(group=>group.kind===kind).map(group=>`<article class="memory-group" data-group="${group.id}"><div class="memory-group-header"><h3>${esc(group.title)}</h3><div class="memory-group-actions"><span>${group.words.length} 条</span><button class="group-read-button" data-action="read-group" data-group="${group.id}" aria-pressed="false">朗读单词</button><button class="group-read-button" data-action="read-group-examples" data-group="${group.id}" aria-pressed="false">朗读单词＋例句</button></div></div>${concealed?'':`<p class="memory-tip">${esc(group.tip)}</p>`}<div class="memory-entries">${group.words.map(word=>memoryEntry(entryByWord.get(word))).join('')}</div><p class="memory-recall">${esc(group.recall)}</p><button class="secondary-button" data-action="practice-group" data-group="${group.id}">${icon('pencil',15)}练这一组</button></article>`).join('')}</div></section>`).join('')}
+    <div class="memory-tools"><label for="memory-search">找一个词<input id="memory-search" type="search" placeholder="输入英文或中文" value="${esc(memoryQuery)}" autocomplete="off"></label>${hasExamples?`<nav class="memory-jumps" aria-label="速记分组">${Object.entries(memoryKinds).map(([kind,label])=>`<a href="#memory-${kind}">${label}</a>`).join('')}</nav>`:''}</div>
+    <p class="memory-guide">每次先选一小组：点读 → 遮词回忆 → 纸笔听写。${hasExamples?'同一个词也会出现在不同的联想中。短例句用设备朗读。“单词＋例句”会在单词后停 1.5 秒、例句后停 2 秒。':'按单元顺序分组，每组最多 6 条。'}</p>
+    ${Object.entries(memoryKinds).map(([kind,label])=>`<section class="memory-section" id="memory-${kind}" aria-labelledby="memory-heading-${kind}"><div class="memory-section-heading"><h2 id="memory-heading-${kind}">${label}</h2><span>${memoryGroups.filter(group=>group.kind===kind).length} 组</span></div><div class="memory-grid">${memoryGroups.filter(group=>group.kind===kind).map(group=>`<article class="memory-group" data-group="${group.id}"><div class="memory-group-header"><h3>${esc(group.title)}</h3><div class="memory-group-actions"><span>${group.ids.length} 条</span><button class="group-read-button" data-action="read-group" data-group="${group.id}" aria-pressed="false">朗读单词</button>${hasExamples?`<button class="group-read-button" data-action="read-group-examples" data-group="${group.id}" aria-pressed="false">朗读单词＋例句</button>`: ''}</div></div>${concealed||!group.tip?'':`<p class="memory-tip">${esc(group.tip)}</p>`}<div class="memory-entries">${group.ids.map(id=>memoryEntry(byId.get(id))).join('')}</div>${group.recall?`<p class="memory-recall">${esc(group.recall)}</p>`: ''}<button class="secondary-button" data-action="practice-group" data-group="${group.id}">${icon('pencil',15)}练这一组</button></article>`).join('')}</div></section>`).join('')}
     <div id="memory-empty" class="empty-state" hidden><h3>没有找到这个词</h3><p>换一个词，或清空搜索看看全部分组。</p></div>`;
 }
 function memoryEntry(entry) {
   const flagged=progress.again.includes(entry.id);
-  return `<div class="memory-entry" data-id="${entry.id}"><div><button class="memory-word-button" data-action="speak" data-id="${entry.id}" aria-label="${concealed?'听这一条词汇':`朗读 ${esc(entry.word)}`}"><span class="memory-word-text" lang="en">${concealed?'<span class="hidden-word" aria-hidden="true"></span>':coloredWord(entry.word)}</span>${icon('sound',15)}</button>${concealed?'':`<p class="memory-ipa" lang="en">/${esc(entry.ipa)}/</p>`}<div class="memory-entry-meta"><p class="memory-meaning">${esc(entry.meaning)}</p><button class="review-toggle" data-action="flag" data-id="${entry.id}" aria-pressed="${flagged}" aria-label="${flagged?'移出':'加入'}再练词，${esc(entry.meaning)}">${icon('star',16,flagged)}</button></div>${concealed?'':`<div class="memory-example"><button data-action="speak-example" data-id="${entry.id}" aria-label="设备朗读例句：${esc(examples[entry.id][0])}"><span lang="en">${esc(examples[entry.id][0])}</span>${icon('sound',14)}</button><p class="memory-example-meaning">${esc(examples[entry.id][1])}</p></div>`}</div></div>`;
+  const example=examples[entry.id];
+  return `<div class="memory-entry" data-id="${entry.id}"><div><button class="memory-word-button" data-action="speak" data-id="${entry.id}" aria-label="${concealed?'听这一条词汇':`朗读 ${esc(entry.word)}`}"><span class="memory-word-text" lang="en">${concealed?'<span class="hidden-word" aria-hidden="true"></span>':coloredWord(entry.word)}</span>${icon('sound',15)}</button>${concealed?'':`<p class="memory-ipa" lang="en">/${esc(entry.ipa)}/</p>`}<div class="memory-entry-meta"><p class="memory-meaning">${esc(entry.meaning)}</p><button class="review-toggle" data-action="flag" data-id="${entry.id}" aria-pressed="${flagged}" aria-label="${flagged?'移出':'加入'}再练词，${esc(entry.meaning)}">${icon('star',16,flagged)}</button></div>${concealed||!example?'':`<div class="memory-example"><button data-action="speak-example" data-id="${entry.id}" aria-label="设备朗读例句：${esc(example[0])}"><span lang="en">${esc(example[0])}</span>${icon('sound',14)}</button><p class="memory-example-meaning">${esc(example[1])}</p></div>`}</div></div>`;
 }
 function filterMemory() {
   const query=memoryQuery.trim().toLowerCase();
@@ -790,7 +817,7 @@ root.addEventListener('click',event=>{
   else if (action==='practice') beginPractice();
   else if (action==='practice-group') {
     const group=memoryGroups.find(group=>group.id===button.dataset.group);
-    if (group) beginPractice(group.words.map(word=>entryByWord.get(word).id),group.title);
+    if (group) beginPractice(group.ids,group.title);
   }
   else if (action==='all'||action==='again') { filter=action; render(); }
   else if (action==='conceal') { concealed=!concealed; render(); announce(concealed?'英文和音标已遮住。':'英文和音标已显示。'); }

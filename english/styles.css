@@ -141,3 +141,27 @@
 .memory-group-actions{max-width:100%;flex-wrap:nowrap;gap:6px}
 .memory-group-actions .group-read-button{padding:7px 8px}
 @media(max-width:760px){.memory-group-header h3{flex-basis:100%}.memory-group-actions{width:100%}}
+
+.book-picker {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.book-picker span{flex:none}
+.book-picker select {
+  min-width:0;
+  min-height:44px;
+  padding:6px 7px;
+  border:1px solid #aab8a5;
+  border-radius:8px;
+  background:var(--white);
+  color:var(--ink);
+  font:inherit;
+  font-size:14px;
+}
+.book-picker select:focus-visible{outline:3px solid #cf6a2e;outline-offset:3px}
+@media(max-width:760px) {
+  .book-label.book-picker{display:flex;margin:12px 0 0;padding:0}
+  .book-picker select{flex:1}
+}

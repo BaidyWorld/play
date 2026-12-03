@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#214f42">
-  <meta name="description" content="三年级上册英语词表，点击听读、查看音标，用纸笔默写并核对。">
+  <meta name="description" content="三年级和五年级上册英语词表，点击听读、查看音标，用纸笔默写并核对。">
   <title>小小英语本 · 三年级上册</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=print-defaults-20261203">
+  <link rel="stylesheet" href="./styles.css?v=book-picker-20261204">
   <link rel="preload" href="./fonts/DidactGothic-Regular.ttf?v=2" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./printing.css?v=print-defaults-20261203">
-  <script type="module" src="./app.mjs?v=print-defaults-20261203"></script>
+  <link rel="stylesheet" href="./printing.css?v=book-picker-20261204">
+  <script type="module" src="./app.mjs?v=book-picker-20261204"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到练习内容</a>
@@ -20,7 +20,12 @@
         <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 5h18v23H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z" fill="currentColor"/><path d="M10 5v23M15 12h6M15 17h6" stroke="#fffdf7" stroke-width="2" stroke-linecap="round"/></svg></span>
         <span>小小英语本<small>读得出，也写得对</small></span>
       </a>
-      <div class="book-label"><span>我的课本</span><span class="edition">三年级上册</span></div>
+      <label class="book-label book-picker" for="book-select"><span>我的课本</span>
+        <select id="book-select">
+          <option value="grade3">三年级上册</option>
+          <option value="grade5">五年级上册</option>
+        </select>
+      </label>
       <nav id="units" class="unit-nav" aria-label="选择学习内容"></nav>
       <div class="sidebar-note">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m13 6 5 5M4 15l5 5" stroke="currentColor" stroke-width="1.6"/></svg>

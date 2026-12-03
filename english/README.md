@@ -65,7 +65,7 @@ U4 第 06 条按原声显示为“child / Children”，并列单复数音标；
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-浏览器可打开原版 http://127.0.0.1:4173/english/ 或 V2 http://127.0.0.1:4173/english/v2/ 。页面使用 ES modules，需要 HTTP 服务；不要直接双击 HTML 文件。
+浏览器打开 http://127.0.0.1:4173/english/ 。页面使用 ES modules，需要 HTTP 服务；不要直接双击 HTML 文件。
 
 ```sh
 node --test english/tests/*.test.mjs

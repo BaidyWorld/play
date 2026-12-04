@@ -1,4 +1,4 @@
-import {bookId, bookStorageKey, loadBook} from './books.mjs';
+import {bookId, bookStorageKey, loadBook} from './books.mjs?v=unit-recording-20261204';
 import {worksheetParts,worksheetIPA} from './worksheet.mjs?v=print-ipa-20261109';
 import {printTableLayout} from './print-layout.mjs';
 import {startRound, revealAnswer, markAnswer, moveQuestion, parseProgress, applyResults, chooseVoice, voicesForAccent, parseVoiceSettings} from './core.mjs';
@@ -21,7 +21,7 @@ const book = await loadBook(activeBook).catch(error => {
   root.innerHTML = '<p class="notice" role="alert">课本暂时无法加载。可以刷新页面，或在「我的课本」切换。</p>';
   throw error;
 });
-const {entries, units, textbookClips, memoryGroups, memoryKinds, examples} = book;
+const {entries, units, textbookClips, textbookUnits, memoryGroups, memoryKinds, examples} = book;
 const hasExamples = Object.keys(examples).length > 0;
 const recordedClips = Object.values(textbookClips);
 const doubleReading = recordedClips.length > 0 && recordedClips.every(clip => clip.readings === 2);
@@ -83,7 +83,8 @@ let readingQueue = null;
 let fittedWordGrid = null, fittedWordWidth = 0;
 let memoryQuery = '', practiceContext = '', practiceReturnMode = 'study';
 let synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
-let currentSpeech = null, currentAudio = null, speechSerial = 0;
+let currentSpeech = null, stopCurrentRecording = null, speechSerial = 0;
+let audioContext, unitRecording;
 let audioSource = 'textbook';
 try { if (localStorage.getItem(sourceStorageKey)==='system') audioSource='system'; }
 catch { storageWarning(); }
@@ -113,7 +114,12 @@ function speechNotice(text) {
   element.hidden = !text;
 }
 function voiceLabel() {
-  if (audioSource==='textbook') return doubleReading?'教材原声 · 双读':'教材原声';
+  if (audioSource==='textbook') {
+    const label = doubleReading?'教材原声 · 双读':'教材原声';
+    if (unitRecording?.state==='ready') return label+' · 本课原声已就绪';
+    if (unitRecording?.state==='loading') return label+' · 正在准备本课原声';
+    return label;
+  }
   if (!synth) return '此浏览器不支持朗读';
   const accent = voiceSettings.accent === 'en-US' ? '美式' : '英式';
   return chooseVoice(voices, voiceSettings.accent, voiceSettings.voiceId) ? `${accent}发音` : `${accent}语音待就绪`;
@@ -148,7 +154,11 @@ function updateVoiceStatus() {
   else if (!available.length) help.textContent = `当前设备尚无${voiceSettings.accent==='en-US'?'美式':'英式'}英语角色，可稍后点试听重试，或在设备语音设置中添加对应英语语音。`;
   else if (voiceSettings.voiceId && !preferred) help.textContent = `上次的角色暂不可用，当前使用 ${available[0].name}。下方音标统一为英式标注。`;
   else help.textContent = '常用音色已排在前面，可点击试听；角色由当前设备提供，音标统一为英式标注。';
-  document.querySelectorAll('[data-voice-status]').forEach(e=>e.textContent=voiceLabel());
+  updateVoiceLabels();
+}
+function updateVoiceLabels() {
+  const label = voiceLabel();
+  document.querySelectorAll('[data-voice-status]').forEach(element=>element.textContent=label);
 }
 function saveVoiceSettings() {
   voicePreferenceChosen = true;
@@ -160,7 +170,8 @@ function stopSpeech(keepReading=false) {
   speechSerial += 1;
   if (synth) { try { synth.cancel(); } catch { /* Some embedded browsers expose an inactive speech service. */ } }
   currentSpeech = null;
-  if (currentAudio) { currentAudio.pause(); currentAudio=null; }
+  stopCurrentRecording?.();
+  stopCurrentRecording=null;
   document.querySelectorAll('.is-speaking').forEach(e=>e.classList.remove('is-speaking'));
   document.querySelectorAll('.reading-current').forEach(e=>e.classList.remove('reading-current'));
   if (!keepReading) readingQueue=null;
@@ -170,33 +181,87 @@ function playbackError(text) {
   stopSpeech();
   speechNotice(text);
 }
+async function prepareUnitRecording() {
+  const practiceClip = round&&textbookClips[round.ids[round.index]];
+  const unit = textbookUnits[practiceClip?.unit ?? unitId];
+  const AudioEngine = window.AudioContext || window.webkitAudioContext;
+  const wanted = audioSource==='textbook' && AudioEngine && !navigator.connection?.saveData ? unit : undefined;
+  if (wanted?.unit===unitRecording?.unit) return;
+  unitRecording?.controller.abort();
+  unitRecording = null;
+  if (!wanted) { updateVoiceLabels(); return; }
+
+  const controller = new AbortController();
+  const recording = {unit:wanted.unit, state:'loading', controller};
+  unitRecording = recording;
+  updateVoiceLabels();
+  try {
+    audioContext ||= new AudioEngine();
+    const response = await fetch(wanted.src,{signal:controller.signal,priority:'low'});
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    const bytes = await response.arrayBuffer();
+    if (controller.signal.aborted) return;
+    recording.buffer = await audioContext.decodeAudioData(bytes);
+    recording.state = 'ready';
+  } catch {
+    recording.state = 'failed';
+  }
+  if (unitRecording===recording) updateVoiceLabels();
+}
+function playUnitSegment(clip, ended, fallback) {
+  const buffer = unitRecording?.unit===clip.unit && unitRecording.buffer;
+  if (!buffer || !(clip.start>=0 && clip.end>clip.start && clip.end<=buffer.duration)) return false;
+  if (audioContext.state!=='running' && navigator.userActivation?.isActive===false) return false;
+  const node = audioContext.createBufferSource();
+  node.buffer = buffer;
+  node.connect(audioContext.destination);
+  node.onended = ()=>{ node.disconnect(); ended(); };
+  try { node.start(0,clip.start,clip.end-clip.start); }
+  catch { node.disconnect(); return false; }
+  const stop = ()=>{ node.onended=null; node.stop(); node.disconnect(); };
+  stopCurrentRecording = stop;
+  if (audioContext.state!=='running') {
+    const failed = ()=>{
+      if (stopCurrentRecording!==stop) return;
+      stop();
+      fallback();
+    };
+    try { audioContext.resume().catch(failed); }
+    catch { failed(); }
+  }
+  return true;
+}
 function playRecording(clip, button, onEnd) {
   const token=speechSerial;
-  const audio=readingQueue?(readingQueue.audio ||= new Audio()):new Audio(clip.src);
-  if (readingQueue) audio.src=clip.src;
-  currentAudio=audio;
   button.classList.add('is-speaking');
-  audio.onended=()=>{
+  const ended=()=>{
     if (token!==speechSerial) return;
     button.classList.remove('is-speaking');
-    currentAudio=null;
+    stopCurrentRecording=null;
     onEnd?.();
   };
   const fail=()=>{
     if (token!==speechSerial) return;
     playbackError('教材原声暂时无法播放，请检查网络后重试，或切换为设备朗读。');
   };
-  audio.onerror=fail;
-  try { const playing=audio.play(); if (playing?.catch) playing.catch(fail); }
-  catch { fail(); }
+  const playClip=()=>{
+    if (!('Audio' in window)) { fail(); return; }
+    const audio=readingQueue?(readingQueue.audio ||= new Audio()):new Audio(clip.src);
+    if (readingQueue) audio.src=clip.src;
+    stopCurrentRecording=()=>audio.pause();
+    audio.onended=ended;
+    audio.onerror=fail;
+    try { const playing=audio.play(); if (playing?.catch) playing.catch(fail); }
+    catch { fail(); }
+  };
+  if (!playUnitSegment(clip,ended,playClip)) playClip();
 }
 function speak(text, button, entryId, onEnd, deviceOnly=false) {
   stopSpeech(Boolean(onEnd));
   if (readingQueue) button.closest('.word-card,.memory-entry')?.classList.add('reading-current');
   speechNotice('');
   if (!deviceOnly && audioSource==='textbook' && textbookClips[entryId]) {
-    if ('Audio' in window) playRecording(textbookClips[entryId],button,onEnd);
-    else playbackError('当前浏览器无法播放教材原声，请换用浏览器或设备朗读。');
+    playRecording(textbookClips[entryId],button,onEnd);
     return;
   }
   if (!deviceOnly && audioSource==='textbook') speechNotice('这条词汇暂未提供教材原声，本次使用设备朗读。');
@@ -318,6 +383,7 @@ document.querySelector('#source-select').addEventListener('change',event=>{
   try { localStorage.setItem(sourceStorageKey,audioSource); }
   catch { storageWarning(); }
   updateVoiceStatus();
+  prepareUnitRecording();
   announce(audioSource==='textbook'?`已切换为教材原声。${doubleReading?'每条读两遍。':''}`:'已切换为设备朗读。');
 });
 document.querySelector('#accent-select').addEventListener('change',event=>{
@@ -734,6 +800,7 @@ function render(focusSelector) {
   if (mode==='memory') filterMemory();
   fitWordCards();
   updateVoiceStatus();
+  prepareUnitRecording();
   try { localStorage.setItem(viewStorageKey,JSON.stringify({unitId,mode:mode==='practice'?practiceReturnMode:mode})); }
   catch { storageWarning(); }
   const target = focusSelector || restore;

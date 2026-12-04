@@ -1,5 +1,5 @@
 import {entries as grade3Entries, units as grade3Units} from './vocabulary.mjs';
-import {textbookClips as grade3Clips} from './textbook-audio.mjs';
+import {textbookClips as grade3Clips, textbookUnits as grade3Recordings} from './textbook-audio.mjs';
 import {memoryGroups as grade3Groups} from './memory.mjs';
 import {examples as grade3Examples} from './examples.mjs';
 
@@ -19,13 +19,14 @@ export async function loadBook(id) {
       entries: grade3Entries,
       units: grade3Units,
       textbookClips: grade3Clips,
+      textbookUnits: grade3Recordings,
       examples: grade3Examples,
       memoryKinds: {sound: '相似拼写与读音', relation: '对照与词形变化', scene: '场景联想'},
       memoryGroups: grade3Groups.map(group => ({...group, ids: group.words.map(word => idByWord.get(word))})),
     };
   }
 
-  const [{entries, units}, {textbookClips}] = await Promise.all([
+  const [{entries, units}, {textbookClips, textbookUnits}] = await Promise.all([
     import('./books/grade5/vocabulary.mjs'),
     import('./books/grade5/textbook-audio.mjs'),
   ]);
@@ -40,7 +41,7 @@ export async function loadBook(id) {
     }));
   });
   return {
-    label: '五年级上册', entries, units, textbookClips, examples: {},
+    label: '五年级上册', entries, units, textbookClips, textbookUnits, examples: {},
     memoryKinds: {unit: '课本单元'},
     memoryGroups,
   };

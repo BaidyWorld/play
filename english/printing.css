@@ -20,17 +20,17 @@
 
 /* Print controls stay separate from the study and dictation layout. */
 .print-entry-button{border-color:#c8d5bf;background:var(--white);white-space:nowrap}
-#print-dialog{width:min(760px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:20px;border:1px solid #c8d5bf;border-radius:16px;background:var(--paper);color:var(--ink);overflow:auto}
-#print-dialog::backdrop{background:#203e3566}
+.print-workspace{width:min(760px,calc(100% - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:20px;border:1px solid #c8d5bf;border-radius:16px;background:var(--paper);color:var(--ink);overflow:auto}
+.print-workspace::backdrop{background:#203e3566}
 .print-dialog-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.print-dialog-heading h2{font-size:22px;margin:0 0 8px}.print-dialog-heading p{font-size:13px;line-height:1.7;margin:0;color:var(--muted)}.print-dialog-heading button{min-width:0;padding:8px 12px;min-height:44px}
 .print-unit-picker{margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:10px}.print-unit-picker legend{font-size:13px}#print-units{display:flex;gap:6px;flex-wrap:wrap}#print-units label{display:flex;align-items:center;gap:7px;min-height:44px;padding:7px 10px;background:var(--white);border:1px solid var(--line);border-radius:7px;font-size:13px;cursor:pointer}
-#print-dialog input{accent-color:var(--green);width:18px;height:18px;flex-shrink:0}#print-dialog input:focus-visible{outline:3px solid #cf6a2e;outline-offset:3px}
+#print-dialog input:is([type="checkbox"],[type="radio"]){accent-color:var(--green);width:18px;height:18px;flex-shrink:0}#print-dialog input:focus-visible{outline:3px solid #cf6a2e;outline-offset:3px}
 .print-fill-option{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:44px;font-size:14px;cursor:pointer}.print-fill-option span{font-size:12px;color:var(--muted)}
 .print-selection-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0;font-size:13px}.print-selection-actions>span{margin-right:auto}.print-selection-actions button{min-height:44px;border:1px solid #c8d5bf;background:var(--white);border-radius:7px;padding:8px 10px;font-size:12px}
 #print-choices{max-height:40vh;max-height:40dvh;overflow:auto;padding:4px}.print-word-group{border:1px solid var(--line);border-radius:10px;margin:0 0 16px;padding:10px}.print-word-group legend{font-size:14px;font-weight:600}.print-word-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.print-word-choice{display:flex;align-items:flex-start;gap:9px;padding:9px;min-height:44px;border:1px solid var(--line);border-radius:7px;background:var(--white);cursor:pointer;min-width:0}.print-word-choice>span{min-width:0}.print-choice-word{display:block;font-family:"Avenir Next","Trebuchet MS",Arial,sans-serif;font-size:17px;line-height:1.5;overflow-wrap:anywhere}.print-choice-meaning{display:block;font-size:12px;line-height:1.6;color:var(--muted);margin-top:3px}
 .print-dialog-footer{position:sticky;bottom:-20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--paper);padding:16px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.print-dialog-footer button{min-width:0;min-height:44px;font-size:14px;padding:10px 18px}.print-empty{font-size:14px;color:var(--muted)}
 #print-sheet{display:none}.print-sheet .ph-vowel,#print-dialog .ph-vowel{color:#a24420}.print-sheet .ph-group,#print-dialog .ph-group{color:#146c60;text-decoration-color:#9bbfb0}.print-sheet .ph-silent,#print-dialog .ph-silent{color:#6e756d}
-@media(max-width:600px){#print-dialog{padding:14px}.print-word-options{grid-template-columns:minmax(0,1fr)}.print-dialog-heading h2{font-size:19px}.print-dialog-footer{bottom:-14px}.print-dialog-footer>span{width:100%}}
+@media(max-width:600px){.print-workspace{padding:14px}.print-word-options{grid-template-columns:minmax(0,1fr)}.print-dialog-heading h2{font-size:19px}.print-dialog-footer{bottom:-14px}.print-dialog-footer>span{width:100%}}
 @page{size:A4 portrait;margin:12mm}
 @media print{
   html,body{background:white!important;color:#203e35!important;margin:0!important;padding:0!important;font-size:10pt}
@@ -52,7 +52,7 @@
 .print-fill-option:has(input:disabled){color:var(--muted);cursor:default}
 
 
-#print-dialog.print-workspace[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.print-workspace[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .print-workspace .print-dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 4px}
 .print-workspace .print-dialog-footer{position:static;flex:none;justify-content:flex-end;padding-top:10px}
 .print-workspace .print-dialog-footer>span{margin-right:auto}
@@ -64,7 +64,7 @@
 .worksheet-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:6px 0}
 #worksheet-english-font-options{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px}
 .worksheet-settings label{display:flex;min-width:0;flex-direction:column;gap:4px;font-size:13px}
-#print-dialog .worksheet-settings :is(select,input[type="number"],input[type="text"]){width:100%;min-width:0;min-height:44px;padding:6px 8px;border:1px solid #aab8a5;border-radius:7px;color:var(--ink);background:var(--white);font:inherit}
+.print-workspace .worksheet-settings :is(select,input[type="number"],input[type="text"]){width:100%;min-width:0;min-height:44px;padding:6px 8px;border:1px solid #aab8a5;border-radius:7px;color:var(--ink);background:var(--white);font:inherit}
 .worksheet-settings .worksheet-ipa{flex-direction:row;align-items:center;align-self:end;min-height:44px}
 .print-preview-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .print-preview-heading h3{margin-right:auto}

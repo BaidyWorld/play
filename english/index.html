@@ -7,10 +7,10 @@
   <meta name="description" content="三年级和五年级上册英语词表，点击听读、查看音标，用纸笔默写并核对。">
   <title>小小英语本 · 三年级上册</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=unit-recording-20261204">
+  <link rel="stylesheet" href="./styles.css?v=phonics-toggle-20261204">
   <link rel="preload" href="./fonts/DidactGothic-Regular.ttf?v=2" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./printing.css?v=unit-recording-20261204">
-  <script type="module" src="./app.mjs?v=unit-recording-20261204"></script>
+  <link rel="stylesheet" href="./printing.css?v=phonics-toggle-20261204">
+  <script type="module" src="./app.mjs?v=phonics-toggle-20261204"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到练习内容</a>
@@ -56,6 +56,47 @@
       <footer class="footer"><span>跟着课本学，用自己的笔记住。</span><span>音标采用英式标注 · 核对结果由你记录</span></footer>
     </div>
   </div>
+  <dialog id="dictation-dialog" class="print-workspace" aria-labelledby="dictation-title">
+    <header class="print-dialog-heading">
+      <div><h2 id="dictation-title" tabindex="-1" autofocus>听写设置</h2><p id="dictation-book"></p></div>
+      <button class="secondary-button" type="button" data-dictation-action="close">关闭</button>
+    </header>
+    <div class="print-dialog-body">
+      <fieldset class="print-unit-picker">
+        <legend>听写课文 · 可多选</legend>
+        <div class="print-selection-actions">
+          <button type="button" data-dictation-action="select-book">选整本课本</button>
+          <button type="button" data-dictation-action="clear-units">清空课文</button>
+        </div>
+        <div id="dictation-units" class="dictation-unit-grid"></div>
+      </fieldset>
+      <fieldset class="print-modes dictation-settings">
+        <legend>出题设置</legend>
+        <div class="worksheet-settings">
+          <label>出题顺序<select id="dictation-order"><option value="ordered">课本顺序</option><option value="random">随机</option></select></label>
+          <label>单词数量<input id="dictation-limit" type="number" inputmode="numeric" min="1" step="1" placeholder="全部" aria-describedby="dictation-quantity-hint"></label>
+          <label>词条类型<select id="dictation-type"><option value="all">全部类型</option><option value="word">单词</option><option value="phrase">短语</option><option value="sentence">句子</option></select></label>
+          <label>读音筛选<select id="dictation-sound" aria-describedby="dictation-sound-hint"><option value="all">不限读音</option><option value="same">相同读音</option><option value="rhyme">相似读音（同韵尾）</option></select></label>
+        </div>
+        <label class="print-fill-option"><input type="checkbox" id="dictation-marked">只听写再练词</label>
+        <p id="dictation-quantity-hint" class="dictation-hint">留空表示全部。填写数量时，从勾选的词条中取题。</p>
+        <p id="dictation-sound-hint" class="sr-only">读音筛选按课本音标匹配单词。</p>
+      </fieldset>
+      <details id="dictation-word-picker">
+        <summary>逐词选择 <span id="dictation-word-count"></span></summary>
+        <div class="print-selection-actions">
+          <button type="button" data-dictation-action="select-words">全选词条</button>
+          <button type="button" data-dictation-action="clear-words">取消全选</button>
+        </div>
+        <div id="dictation-choices"></div>
+      </details>
+    </div>
+    <footer class="print-dialog-footer">
+      <span id="dictation-count" role="status"></span>
+      <button type="button" class="secondary-button" data-dictation-action="print" aria-haspopup="dialog">打印听写表格</button>
+      <button type="button" class="primary-button" data-dictation-action="start">开始听写</button>
+    </footer>
+  </dialog>
   <dialog id="print-dialog" class="print-workspace" aria-labelledby="print-title" aria-describedby="print-description">
     <header class="print-dialog-heading"><div><h2 id="print-title">打印词表</h2><p id="print-description">选择课本单元和词条，按 A4 纸排版。</p></div><button class="secondary-button" type="button" data-print-action="close">关闭</button></header>
     <div class="print-dialog-body">

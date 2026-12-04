@@ -1,5 +1,5 @@
-export function startRound(items, offset = 0) {
-  return {ids: items.slice(offset, offset + 5), index: 0, revealed: false, results: []};
+export function startRound(items) {
+  return {ids: items.slice(), index: 0, revealed: false, results: []};
 }
 
 export function revealAnswer(round) {

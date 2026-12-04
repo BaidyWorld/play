@@ -1,7 +1,8 @@
 import {bookId, bookStorageKey, loadBook} from './books.mjs?v=unit-recording-20261204';
 import {worksheetParts,worksheetIPA} from './worksheet.mjs?v=print-ipa-20261109';
 import {printTableLayout} from './print-layout.mjs';
-import {startRound, revealAnswer, markAnswer, moveQuestion, parseProgress, applyResults, chooseVoice, voicesForAccent, parseVoiceSettings} from './core.mjs';
+import {dictationCandidates, selectDictationIds} from './dictation.mjs';
+import {startRound, revealAnswer, markAnswer, moveQuestion, parseProgress, applyResults, chooseVoice, voicesForAccent, parseVoiceSettings} from './core.mjs?v=full-dictation-20261204';
 
 const bookUrl = new URL(window.location.href);
 const activeBook = bookId(bookUrl.searchParams.get('book'));
@@ -54,7 +55,7 @@ function coloredWord(text,fillBlanks=false) {
   return worksheetParts(text,fillBlanks).map(part=>part.kind==='plain'?esc(part.text):`<span class="ph-${part.kind}" title="${phonicsLabels[part.kind]}">${esc(part.text)}</span>`).join('');
 }
 function phonicsLegend() {
-  return `<div class="phonics-legend" aria-label="自然拼读着色说明"><strong>拼读着色<button class="phonics-toggle" data-action="toggle-phonics" aria-pressed="${phonicsEnabled}">${phonicsEnabled?'取消着色':'显示着色'}</button></strong><span><i class="ph-key ph-key-vowel" aria-hidden="true"></i>元音</span><span><i class="ph-key ph-key-group" aria-hidden="true"></i>字母组合</span><span><i class="ph-key ph-key-silent" aria-hidden="true"></i>不单独发音</span><small>看组合，听整词，再动笔。</small></div>`;
+  return `<div class="phonics-legend" aria-label="自然拼读着色说明"><strong><button class="phonics-toggle" type="button" data-action="toggle-phonics" aria-pressed="${phonicsEnabled}">着色<span class="phonics-toggle-mark" aria-hidden="true">${icon('check',12)}</span></button></strong><span><i class="ph-key ph-key-vowel" aria-hidden="true"></i>元音</span><span><i class="ph-key ph-key-group" aria-hidden="true"></i>字母组合</span><span><i class="ph-key ph-key-silent" aria-hidden="true"></i>不单独发音</span><small>看组合，听整词，再动笔。</small></div>`;
 }
 const byId = new Map(entries.map(e=>[e.id,e]));
 const validIds = new Set(byId.keys());
@@ -77,7 +78,7 @@ try {
   }
 } catch { storageWarning(); }
 document.body.classList.toggle('phonics-off',!phonicsEnabled);
-let round = null, sourceIds = [], groupOffset = 0;
+let round = null;
 const heardIds = new Set();
 let readingQueue = null;
 let fittedWordGrid = null, fittedWordWidth = 0;
@@ -435,7 +436,7 @@ function renderNav() {
 }
 function currentEntries() { return entries.filter(e=>e.unit===unitId && (filter!=='again'||progress.again.includes(e.id))); }
 function modeSwitch() {
-  return `<div class="mode-switch" aria-label="练习方式"><button data-action="study" aria-pressed="${mode==='study'}">${icon('book',15)}词表对照</button><button data-action="practice" aria-pressed="${mode==='practice'}">${icon('pencil',15)}纸笔听写</button></div>`;
+  return `<div class="mode-switch" aria-label="练习方式"><button data-action="study" aria-pressed="${mode==='study'}">${icon('book',15)}词表对照</button><button data-action="practice" aria-haspopup="dialog">${icon('pencil',15)}纸笔听写</button></div>`;
 }
 function studyView() {
   const unit = units.find(u=>u.id===unitId);
@@ -449,7 +450,7 @@ function studyView() {
   ${phonicsLegend()}
   ${shown.length?`<div class="word-grid">${shown.map(entry=>wordCard(entry,all.indexOf(entry)+1)).join('')}</div>`:`<div class="empty-state">${icon('star',36)}<h3>这一单元还没有再练词</h3><p>遇到不熟的单词，点一下卡片右上角的星星，<br>下次就能在这里集中练习。</p><button class="secondary-button" data-action="all">回到全部词汇</button></div>`}
   <p class="study-tip">${icon('info',14)}<span>点击英文或小喇叭听发音；点星星收进再练词。短语、句子也可以跟读。</span></p>
-  ${shown.length?`<div class="start-strip"><div class="strip-text"><strong>准备好了吗？试着默写一小组。</strong><p>每轮最多 5 条，听读 → 纸上写 → 展开核对。</p></div><button class="primary-button" data-action="practice">${icon('pencil',16)}开始纸笔听写${icon('arrow',16)}</button></div>`:''}</section>`;
+  ${shown.length?`<div class="start-strip"><div class="strip-text"><strong>准备好了吗？试着默写一轮。</strong><p>可选一课或多课，所选词条在一轮内完成。</p></div><button class="primary-button" data-action="practice" aria-haspopup="dialog">${icon('pencil',16)}听写设置${icon('arrow',16)}</button></div>`:''}</section>`;
 }
 const printDialog=document.querySelector('#print-dialog');
 const printSheet=document.querySelector('#print-sheet');
@@ -466,12 +467,17 @@ const DICTATION_PAGE_SIZE=50;
 const printFill=document.querySelector('#print-fill');
 const printIpaFill=document.querySelector('#print-ipa-fill');
 let printUnits=new Set(), printIds=new Set();
+let printPreset;
+const worksheetTitle=document.querySelector('#worksheet-title');
+const worksheetContent=document.querySelector('#worksheet-content');
+const worksheetIpa=document.querySelector('#worksheet-ipa');
 function resetPrintSelection() {
   printUnits=new Set([unitId]);
   printIds=new Set(currentEntries().map(entry=>entry.id));
 }
 function selectedPrintEntries() {
-  return entries.filter(entry=>printUnits.has(entry.unit)&&printIds.has(entry.id));
+  const pool=printPreset?[...printIds].map(id=>byId.get(id)):entries;
+  return pool.filter(entry=>printUnits.has(entry.unit)&&printIds.has(entry.id));
 }
 function optionalPrintValue(input) {
   if (input.validity.badInput) return NaN;
@@ -489,15 +495,15 @@ function updateWidthInputs() {
   }
 }
 function selectedPrintLayout(selected) {
-  const title=document.querySelector('#worksheet-title').value.trim();
+  const title=worksheetTitle.value.trim();
   if (printCustom.checked) return printTableLayout(selected,{
     rows:document.querySelector('#worksheet-rows').valueAsNumber,
     columns:document.querySelector('#worksheet-columns').valueAsNumber,
     rowHeight:optionalPrintValue(document.querySelector('#worksheet-height')),
     widths:[...document.querySelectorAll('#worksheet-widths input')].map(optionalPrintValue),
     style:document.querySelector('#worksheet-style').value,
-    content:document.querySelector('#worksheet-content').value,
-    ipa:document.querySelector('#worksheet-ipa').checked,
+    content:worksheetContent.value,
+    ipa:worksheetIpa.checked,
     numbered:document.querySelector('#worksheet-numbered').checked,
     alignment:document.querySelector('#worksheet-alignment').value,
     fontSize:printFontSize.valueAsNumber,
@@ -598,7 +604,7 @@ function updatePrintCount() {
   updatePrintPreview(layout);
 }
 function renderPrintChoices() {
-  const chineseOnly=printDictation.checked||(printCustom.checked&&document.querySelector('#worksheet-content').value==='chinese');
+  const chineseOnly=printDictation.checked||(printCustom.checked&&worksheetContent.value==='chinese');
   printEnglishFont.options[0].textContent=printCustom.checked?'Helvetica（默认）':'Avenir Next（默认）';
   document.querySelector('#worksheet-english-font-options').hidden=printDictation.checked;
   const layoutMode=printDictation.checked||printCustom.checked;
@@ -613,15 +619,37 @@ function renderPrintChoices() {
     <label class="print-word-choice"><input type="checkbox" data-print-word="${entry.id}"${printIds.has(entry.id)?' checked':''}><span>${chineseOnly?'':`<span class="print-choice-word" lang="en">${coloredWord(entry.word,fill)}</span>${ipaFill?`<span class="print-choice-ipa" lang="en">/${esc(worksheetIPA(entry.ipa,true))}/</span>`:''}`}<span class="print-choice-meaning">${esc(entry.meaning)}</span></span></label>`).join('')}</div></fieldset>`).join('')||'<p class="print-empty">请先勾选需要打印的单元。</p>';
   updatePrintCount();
 }
-function openPrintDialog() {
+function openPrintDialog(orderedIds) {
   stopSpeech();
   setPrintPreview(false);
   previewIndex=0;
   resetPrintSelection();
+  if (orderedIds) {
+    printPreset={
+      mode:printDialog.querySelector('[name="print-mode"]:checked'),
+      title:worksheetTitle.value,
+      content:worksheetContent.value,
+      ipa:worksheetIpa.checked,
+    };
+    printIds=new Set(orderedIds);
+    printUnits=new Set(orderedIds.map(id=>byId.get(id).unit));
+    printCustom.checked=true;
+    worksheetTitle.value=`${book.label}英语听写`;
+    worksheetContent.value='chinese';
+    worksheetIpa.checked=false;
+  }
   document.querySelector('#print-units').innerHTML=units.map(unit=>`<label><input type="checkbox" data-print-unit="${unit.id}"${printUnits.has(unit.id)?' checked':''}>${unit.id?`Unit ${unit.id} · `:''}${esc(unit.title)}</label>`).join('');
   renderPrintChoices();
   printDialog.showModal();
 }
+printDialog.addEventListener('close',()=>{
+  if (!printPreset) return;
+  printPreset.mode.checked=true;
+  worksheetTitle.value=printPreset.title;
+  worksheetContent.value=printPreset.content;
+  worksheetIpa.checked=printPreset.ipa;
+  printPreset=null;
+});
 function buildPrintSheet() {
   const selected=selectedPrintEntries();
   if (printDictation.checked||printCustom.checked) {
@@ -687,6 +715,100 @@ window.addEventListener('beforeprint',()=>{
   stopSpeech();
   if (!printDialog.open) resetPrintSelection();
   buildPrintSheet();
+});
+
+const dictationDialog=document.querySelector('#dictation-dialog');
+const dictationUnits=document.querySelector('#dictation-units');
+const dictationOrder=document.querySelector('#dictation-order');
+const dictationLimit=document.querySelector('#dictation-limit');
+const dictationMarked=document.querySelector('#dictation-marked');
+const dictationType=document.querySelector('#dictation-type');
+const dictationSound=document.querySelector('#dictation-sound');
+const dictationChoices=document.querySelector('#dictation-choices');
+const dictationExcluded=new Set();
+let dictationPool=[], dictationIds=[];
+
+function updateDictationCount() {
+  const limit=optionalPrintValue(dictationLimit);
+  const invalid=limit!==null&&(!Number.isSafeInteger(limit)||limit<1);
+  dictationIds=selectDictationIds(dictationPool,{
+    excluded:dictationExcluded, limit, random:dictationOrder.value==='random'?Math.random:undefined,
+  });
+  const checked=dictationPool.filter(entry=>!dictationExcluded.has(entry.id)).length;
+  document.querySelector('#dictation-word-count').textContent=`已勾 ${checked} / ${dictationPool.length}`;
+  document.querySelector('#dictation-count').textContent=invalid?'请输入大于 0 的整数，或留空选全部。':
+    !dictationPool.length?'当前设置没有可用词条。':`本次听写 ${dictationIds.length} 条`;
+  for (const action of ['start','print']) {
+    dictationDialog.querySelector(`[data-dictation-action="${action}"]`).disabled=!dictationIds.length;
+  }
+}
+function renderDictationWords() {
+  const selectedUnits=new Set([...dictationUnits.querySelectorAll('input:checked')].map(input=>Number(input.value)));
+  dictationPool=dictationCandidates(entries,{
+    units:selectedUnits,
+    marked:dictationMarked.checked?new Set(progress.again):null,
+    type:dictationType.value,
+    sound:dictationSound.value,
+  });
+  dictationChoices.innerHTML=units.map(unit=>{
+    const choices=dictationPool.filter(entry=>entry.unit===unit.id);
+    if (!choices.length) return '';
+    const label=unit.id?`Unit ${unit.id} · ${unit.title}`:unit.title;
+    return `<fieldset class="print-word-group"><legend>${esc(label)}</legend><div class="print-word-options">${choices.map(entry=>
+      `<label class="print-word-choice"><input type="checkbox" data-dictation-word="${esc(entry.id)}"${dictationExcluded.has(entry.id)?'':' checked'}><span><span class="print-choice-word" lang="en">${esc(entry.word)}</span><span class="print-choice-meaning">${esc(entry.meaning)}</span></span></label>`
+    ).join('')}</div></fieldset>`;
+  }).join('')||'<p class="print-empty">请勾选课文，或调整出题筛选。</p>';
+  updateDictationCount();
+}
+function openDictationDialog() {
+  stopSpeech();
+  speechNotice('');
+  document.querySelector('#dictation-book').textContent=book.label;
+  dictationUnits.innerHTML=units.map(unit=>`
+    <label><input type="checkbox" value="${unit.id}"${unit.id===unitId?' checked':''}><span>${unit.id
+      ?`Unit ${unit.id} <span class="dictation-unit-title">${esc(unit.title)}</span>` : esc(unit.title)}</span></label>`
+  ).join('');
+  dictationOrder.value='ordered';
+  dictationLimit.value='';
+  dictationMarked.checked=filter==='again';
+  dictationType.value=dictationSound.value='all';
+  dictationExcluded.clear();
+  document.querySelector('#dictation-word-picker').open=false;
+  dictationDialog.querySelector('.print-dialog-body').scrollTop=0;
+  renderDictationWords();
+  dictationDialog.showModal();
+}
+dictationLimit.addEventListener('input',updateDictationCount);
+dictationDialog.addEventListener('change',({target})=>{
+  if (target.matches('[data-dictation-word]')) {
+    const id=target.dataset.dictationWord;
+    if (target.checked) dictationExcluded.delete(id); else dictationExcluded.add(id);
+    updateDictationCount();
+  } else if (target===dictationOrder) updateDictationCount();
+  else if (dictationUnits.contains(target)||[dictationMarked,dictationType,dictationSound].includes(target)) renderDictationWords();
+});
+dictationDialog.addEventListener('click',event=>{
+  const button=event.target.closest('[data-dictation-action]');
+  if (!button) return;
+  const action=button.dataset.dictationAction;
+  if (action==='close') { dictationDialog.close(); return; }
+  if (action==='select-book'||action==='clear-units') {
+    dictationUnits.querySelectorAll('input').forEach(input=>input.checked=action==='select-book');
+    renderDictationWords();
+  } else if (action==='select-words'||action==='clear-words') {
+    dictationChoices.querySelectorAll('[data-dictation-word]').forEach(input=>{
+      input.checked=action==='select-words';
+      if (input.checked) dictationExcluded.delete(input.dataset.dictationWord);
+      else dictationExcluded.add(input.dataset.dictationWord);
+    });
+    updateDictationCount();
+  } else if (dictationIds.length && action==='print') openPrintDialog(dictationIds);
+  else if (dictationIds.length && action==='start') {
+    const lessonCount=new Set(dictationIds.map(id=>byId.get(id).unit)).size;
+    const order=dictationOrder.value==='random'?'随机':'顺序';
+    dictationDialog.close();
+    beginPractice(dictationIds,`${lessonCount} 课 · ${dictationIds.length} 条 · ${order}听写`);
+  }
 });
 function fitWordCards(force=false) {
   if (mode!=='study'||concealed) return;
@@ -765,9 +887,10 @@ function practiceView() {
   const total = round.ids.length;
   const done = round.results.length;
   const result = round.results.find(item=>item.id===entry.id);
+  const dots=total<=10?`<span class="progress-dots" aria-hidden="true">${round.ids.map((id,i)=>`<i class="progress-dot ${round.results.some(item=>item.id===id)?'done':''} ${i===round.index?'current':''}"></i>`).join('')}</span>`:'';
   return `${practiceHeader()}<div class="practice-stepper" aria-label="练习步骤"><span class="${!round.revealed?'current':''}"><b class="step-index">1</b>听一听</span><b class="step-arrow">/</b><span class="${!round.revealed?'current':''}"><b class="step-index">2</b>纸上写</span><b class="step-arrow">/</b><span class="${round.revealed?'current':''}"><b class="step-index">3</b>核对答案</span></div>
   <section class="practice-card practice-question" aria-label="当前听写题">
-    <div class="practice-card-top"><span>第 ${round.index+1} / ${total} 条</span><span class="progress-dots" aria-hidden="true">${round.ids.map((id,i)=>`<i class="progress-dot ${round.results.some(item=>item.id===id)?'done':''} ${i===round.index?'current':''}"></i>`).join('')}</span></div>
+    <div class="practice-card-top"><span>第 ${round.index+1} / ${total} 条</span>${dots}</div>
     <div class="practice-body">
       <div class="practice-listening"><p class="prompt-label">听一听，把记住的写在纸上</p><h2 class="practice-meaning" id="practice-prompt">${esc(entry.meaning)}</h2><button id="listen" class="listen-button" data-action="speak" data-id="${entry.id}" aria-label="重听当前题目" aria-keyshortcuts="Space">${icon('sound',20)}重听一遍</button><p class="practice-hint">先跟读，再动笔。<br>空格可以重听，左右键切换题目。</p></div>
       <div class="practice-checking" aria-label="答案与核对">
@@ -783,8 +906,7 @@ function practiceView() {
 function summaryView() {
   const correct = round.results.filter(r=>r.correct).length;
   const wrong = round.results.length-correct;
-  const hasNext = groupOffset+5<sourceIds.length;
-  return `${practiceHeader()}<section class="practice-card"><div class="summary-body"><div class="summary-emblem">${icon('check',31)}</div><h2 id="summary-title" tabindex="-1">这一小组，认真写完了！</h2><p>记住几个，就进步一点。<br>${wrong?'再看看这些词，下一次会更熟悉。':'合上词表后，也可以再回忆一遍。'}</p><div class="summary-stats"><div class="summary-stat"><strong>${correct}</strong><span>手动核对写对</span></div><div class="summary-stat"><strong>${wrong}</strong><span>需要再练</span></div></div><div class="result-list">${round.results.map(result=>{const e=byId.get(result.id);return `<div class="result-row ${result.correct?'':'wrong'}">${icon(result.correct?'check':'repeat',17)}<span class="sr-only">${result.correct?'写对':'再练'}：</span><strong lang="en">${coloredWord(e.word)}</strong><span>${esc(e.meaning)}</span></div>`;}).join('')}</div><p class="summary-caption">结果已记录${wrong?'，需要再练的词已加入星标':''}。</p></div><div class="practice-actions"><button class="secondary-button" data-action="previous-question">${icon('back',16)}回看上一题</button>${wrong?`<button class="secondary-button" data-action="retry">${icon('repeat',16)}再练本组错词</button>`:''}${hasNext?`<button class="primary-button" data-action="next">继续下一组${icon('arrow',16)}</button>`:`<button class="primary-button" data-action="${practiceReturnMode}">${icon('book',16)}${practiceReturnMode==='memory'?'回到速记':'回到词表'}</button>`}</div></section>`;
+  return `${practiceHeader()}<section class="practice-card"><div class="summary-body"><div class="summary-emblem">${icon('check',31)}</div><h2 id="summary-title" tabindex="-1">这一轮，认真写完了！</h2><p>记住几个，就进步一点。<br>${wrong?'再看看这些词，下一次会更熟悉。':'合上词表后，也可以再回忆一遍。'}</p><div class="summary-stats"><div class="summary-stat"><strong>${correct}</strong><span>手动核对写对</span></div><div class="summary-stat"><strong>${wrong}</strong><span>需要再练</span></div></div><div class="result-list">${round.results.map(result=>{const e=byId.get(result.id);return `<div class="result-row ${result.correct?'':'wrong'}">${icon(result.correct?'check':'repeat',17)}<span class="sr-only">${result.correct?'写对':'再练'}：</span><strong lang="en">${coloredWord(e.word)}</strong><span>${esc(e.meaning)}</span></div>`;}).join('')}</div><p class="summary-caption">结果已记录${wrong?'，需要再练的词已加入星标':''}。</p></div><div class="practice-actions"><button class="secondary-button" data-action="previous-question">${icon('back',16)}回看上一题</button>${wrong?`<button class="secondary-button" data-action="retry">${icon('repeat',16)}再练本组错词</button>`:''}<button class="primary-button" data-action="${practiceReturnMode}">${icon('book',16)}${practiceReturnMode==='memory'?'回到速记':'回到词表'}</button></div></section>`;
 }
 function render(focusSelector) {
   const active = document.activeElement;
@@ -806,16 +928,14 @@ function render(focusSelector) {
   const target = focusSelector || restore;
   if (target) root.querySelector(target)?.focus({preventScroll:true});
 }
-function beginPractice(ids = currentEntries().map(e=>e.id), context = '') {
+function beginPractice(ids, context = '') {
   practiceContext = context;
   practiceReturnMode = mode==='memory'?'memory':'study';
   stopSpeech();
   speechNotice('');
-  sourceIds = ids;
-  groupOffset = 0;
   heardIds.clear();
   if (window.matchMedia('(max-width:760px)').matches) setReadingSettings(false,false);
-  round = startRound(sourceIds);
+  round = startRound(ids);
   mode = 'practice';
   render('#listen');
   document.querySelector('#main').scrollIntoView({block:'start'});
@@ -851,7 +971,6 @@ root.addEventListener('click',event=>{
     phonicsEnabled=!phonicsEnabled;
     document.body.classList.toggle('phonics-off',!phonicsEnabled);
     root.querySelectorAll('[data-action="toggle-phonics"]').forEach(toggle=>{
-      toggle.textContent=phonicsEnabled?'取消着色':'显示着色';
       toggle.setAttribute('aria-pressed',String(phonicsEnabled));
     });
     try { localStorage.setItem(phonicsStorageKey,phonicsEnabled?'on':'off'); }
@@ -881,7 +1000,7 @@ root.addEventListener('click',event=>{
   if (action==='stop-reading') { root.querySelector('[data-action="auto-read"]')?.focus({preventScroll:true}); announce('自动朗读已结束。'); }
   else if (action==='study') { mode='study'; round=null; render('[data-action="practice"]'); }
   else if (action==='memory') { mode='memory'; round=null; render('#memory-title'); }
-  else if (action==='practice') beginPractice();
+  else if (action==='practice') openDictationDialog();
   else if (action==='practice-group') {
     const group=memoryGroups.find(group=>group.id===button.dataset.group);
     if (group) beginPractice(group.ids,group.title);
@@ -906,10 +1025,10 @@ root.addEventListener('click',event=>{
     render(round.index>=round.ids.length?'#summary-title':'#listen');
     announce(round.index>=round.ids.length?'本轮核对完成。':`第 ${round.index+1} 条，请先听读，再写在纸上。`);
   }
-  else if (action==='next') { groupOffset+=5; heardIds.clear(); round=startRound(sourceIds,groupOffset); render('#listen'); }
   else if (action==='retry' && round) {
     heardIds.clear();
     round=startRound(round.results.filter(r=>!r.correct).map(r=>r.id));
+    practiceContext=`错词重练 · ${round.ids.length} 条`;
     render('#listen');
   }
 });
